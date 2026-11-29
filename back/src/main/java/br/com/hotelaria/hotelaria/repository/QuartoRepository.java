@@ -28,6 +28,7 @@ public interface QuartoRepository extends JpaRepository<Quarto, Long> {
      * Quartos que comportam {@code pessoas} e não têm reserva vigente (confirmada ou em andamento)
      * em nenhuma noite de [entrada, saida). A saída é exclusiva: uma reserva de 10 a 12 não impede
      * a entrada no dia 12. Reservas canceladas não bloqueiam (regras 1 a 4 do escopo revisado).
+     * {@code ignorarId} desconsidera a própria reserva ao editá-la; use {@code null} numa reserva nova.
      */
     @Query("""
         select q from Quarto q join fetch q.andar a
@@ -38,11 +39,12 @@ public interface QuartoRepository extends JpaRepository<Quarto, Long> {
               and r.situacao in (br.com.hotelaria.hotelaria.model.SituacaoReserva.CONFIRMADA,
                                  br.com.hotelaria.hotelaria.model.SituacaoReserva.EM_ANDAMENTO)
               and r.dataEntradaPrevista < :saida
-              and r.dataSaidaPrevista > :entrada)
+              and r.dataSaidaPrevista > :entrada
+              and (:ignorarId is null or r.id <> :ignorarId))
         order by a.numero, q.identificacao
         """)
     List<Quarto> findDisponiveis(@Param("entrada") LocalDate entrada, @Param("saida") LocalDate saida,
-        @Param("pessoas") int pessoas);
+        @Param("pessoas") int pessoas, @Param("ignorarId") Long ignorarId);
 
     /** Identificação única no bloco (RF03). */
     boolean existsByAndarBlocoIdAndIdentificacaoIgnoreCase(Long blocoId, String identificacao);

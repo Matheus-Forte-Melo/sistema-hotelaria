@@ -49,11 +49,13 @@ public class QuartoController {
         return quartos.listar(andarId);
     }
 
+    /** Quartos livres no período para o grupo. {@code ignorarReserva} desconsidera a reserva em edição. */
     @GetMapping("/disponiveis")
     public List<QuartoResponse> disponiveis(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate entrada,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate saida,
-            @RequestParam(required = false) Integer pessoas) {
-        return disponibilidade.buscar(entrada, saida, pessoas);
+            @RequestParam(required = false) Integer pessoas,
+            @RequestParam(required = false) Long ignorarReserva) {
+        return disponibilidade.buscar(entrada, saida, pessoas, ignorarReserva);
     }
 }

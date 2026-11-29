@@ -26,6 +26,12 @@ public class DisponibilidadeService {
 
     @Transactional(readOnly = true)
     public List<QuartoResponse> buscar(LocalDate entrada, LocalDate saida, Integer pessoas) {
+        return buscar(entrada, saida, pessoas, null);
+    }
+
+    /** Como {@link #buscar(LocalDate, LocalDate, Integer)}, desconsiderando a reserva {@code ignorarReservaId} (edição). */
+    @Transactional(readOnly = true)
+    public List<QuartoResponse> buscar(LocalDate entrada, LocalDate saida, Integer pessoas, Long ignorarReservaId) {
         if (entrada == null || saida == null) {
             throw new RegraNegocioException("Informe as datas de entrada e de saída");
         }
@@ -35,6 +41,6 @@ public class DisponibilidadeService {
         if (pessoas == null || pessoas < 1) {
             throw new RegraNegocioException("A quantidade de pessoas deve ser pelo menos 1");
         }
-        return quartos.findDisponiveis(entrada, saida, pessoas).stream().map(QuartoResponse::de).toList();
+        return quartos.findDisponiveis(entrada, saida, pessoas, ignorarReservaId).stream().map(QuartoResponse::de).toList();
     }
 }

@@ -51,6 +51,23 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     @EntityGraph(attributePaths = { "quarto", "quarto.andar" })
     List<Reserva> findByNomeHospedeStartingWithIgnoreCaseOrderByDataEntradaPrevistaAscIdAsc(String nome);
 
+    /**
+     * Reservas ativas (confirmadas ou em andamento) que ocupam alguma noite de [inicio, fim), do andar informado
+     * ou de todos com {@code andarId} nulo. Mesmo critério de pernoite e de situação da disponibilidade (issue #5).
+     */
+    @EntityGraph(attributePaths = { "quarto", "quarto.andar" })
+    @Query("""
+        select r from Reserva r
+        where r.situacao in (br.com.hotelaria.hotelaria.model.SituacaoReserva.CONFIRMADA,
+                             br.com.hotelaria.hotelaria.model.SituacaoReserva.EM_ANDAMENTO)
+          and r.dataEntradaPrevista < :fim
+          and r.dataSaidaPrevista > :inicio
+          and (:andarId is null or r.quarto.andar.id = :andarId)
+        order by r.dataEntradaPrevista, r.id
+        """)
+    List<Reserva> listarAtivasNoPeriodo(@Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim,
+        @Param("andarId") Long andarId);
+
     /** Histórico do hóspede (RF18). */
     List<Reserva> findByHospedesIdOrderByDataEntradaPrevistaDesc(Long hospedeId);
 }
