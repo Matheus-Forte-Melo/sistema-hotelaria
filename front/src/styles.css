@@ -42,7 +42,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--floresta-900); }
 a:hover { color: var(--floresta-800); }
 :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
-h1, h2, h3, p { margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- Tipografia ---------- */
@@ -147,7 +146,7 @@ input:focus-visible, select:focus-visible { outline-offset: 0; }
 .lista-dados dt, .preview-details dt { color: var(--tinta-3); }
 .lista-dados dd, .preview-details dd { margin: 0; font-weight: 500; }
 .preview-details { margin-top: 8px; padding: 20px; border-radius: 12px; background: var(--suave); display: grid; gap: 12px; }
-.floor-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.floor-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
 .floor-list li { padding: 8px 14px; border-radius: 999px; background: var(--suave); }
 
 /* Busca por prefixo: a lista anterior fica esmaecida enquanto a nova chega. */

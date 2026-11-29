@@ -49,7 +49,7 @@ function CadastroQuarto({ andares }) {
     {aviso && <p role={aviso.erro ? 'alert' : 'status'} className={aviso.erro ? 'text-red-800' : 'text-green-800'}>{aviso.texto}</p>}
     {lista.erro && <p role="alert">{lista.mensagemErro ?? 'Falha ao carregar os quartos.'}</p>}
     {lista.dados?.length === 0 && <p className="text-stone-600">Nenhum quarto cadastrado neste andar.</p>}
-    {lista.dados?.length > 0 && <ul className="floor-list mt-3" aria-label="Quartos do andar">
+    {lista.dados?.length > 0 && <ul className="floor-list mt-4" aria-label="Quartos do andar">
       {lista.dados.map(q => <li key={q.id}>{q.numero} · {q.capacidade} {q.capacidade === 1 ? 'vaga' : 'vagas'} · {formatarMoeda(q.diaria)}</li>)}
     </ul>}
   </div>
