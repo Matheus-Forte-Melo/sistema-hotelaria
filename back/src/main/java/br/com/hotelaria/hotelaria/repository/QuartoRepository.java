@@ -49,6 +49,33 @@ public interface QuartoRepository extends JpaRepository<Quarto, Long> {
     /** Identificação única no bloco (RF03). */
     boolean existsByAndarBlocoIdAndIdentificacaoIgnoreCase(Long blocoId, String identificacao);
 
+    /** Identificação única no bloco ao editar, sem contar o próprio quarto. */
+    boolean existsByAndarBlocoIdAndIdentificacaoIgnoreCaseAndIdNot(Long blocoId, String identificacao, Long id);
+
+    /** Quarto com andar carregado, para a resposta da consulta. */
+    @Query("select q from Quarto q join fetch q.andar where q.id = :id")
+    Optional<Quarto> buscarComAndar(@Param("id") Long id);
+
+    /**
+     * Maior grupo entre as reservas ativas (confirmadas ou em andamento) do quarto que ainda não terminaram,
+     * ou {@code null} se não houver. A capacidade editada não pode ficar abaixo dele.
+     */
+    @Query("""
+        select max(r.quantidadePessoas) from Reserva r
+        where r.quarto.id = :quartoId
+          and r.situacao in (br.com.hotelaria.hotelaria.model.SituacaoReserva.CONFIRMADA,
+                             br.com.hotelaria.hotelaria.model.SituacaoReserva.EM_ANDAMENTO)
+          and r.dataSaidaPrevista > :hoje
+        """)
+    Integer maiorGrupoAtivo(@Param("quartoId") Long quartoId, @Param("hoje") LocalDate hoje);
+
+    /** Reservas de qualquer situação, inclusive canceladas, impedem excluir o quarto (regra 4). */
+    @Query("select count(r) > 0 from Reserva r where r.quarto.id = :quartoId")
+    boolean possuiReservas(@Param("quartoId") Long quartoId);
+
+    @Query("select count(i) > 0 from Indisponibilidade i where i.quarto.id = :quartoId")
+    boolean possuiIndisponibilidades(@Param("quartoId") Long quartoId);
+
     /**
      * Bloqueia a linha do quarto até o fim da transação. Serializa reservas, check-ins e bloqueios
      * concorrentes do mesmo quarto antes da verificação de conflito (RN09, RNF07).

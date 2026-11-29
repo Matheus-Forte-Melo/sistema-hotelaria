@@ -42,6 +42,8 @@ public class SecurityConfig {
         return http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/health").permitAll()
+                // Documentação da API (Swagger UI e contrato OpenAPI), exigida na entrega final.
+                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                 .anyRequest().authenticated()
             )
             .build();

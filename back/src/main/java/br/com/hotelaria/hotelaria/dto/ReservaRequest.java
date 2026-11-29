@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -21,5 +22,6 @@ public record ReservaRequest(
     @NotNull(message = "Informe a data de saída") LocalDate dataSaida,
     @NotNull(message = "Informe a quantidade de pessoas")
     @Positive(message = "A quantidade de pessoas deve ser pelo menos 1") Integer quantidadePessoas,
-    @DecimalMin(value = "0.00", message = "A diária não pode ser negativa") BigDecimal valorDiaria) {
+    @DecimalMin(value = "0.00", message = "A diária não pode ser negativa")
+    @Digits(integer = 8, fraction = 2, message = "A diária deve ter no máximo 2 casas decimais") BigDecimal valorDiaria) {
 }
