@@ -219,9 +219,18 @@ tbody th { font-weight: 600; }
 .trilho span { display: block; height: 100%; border-radius: 999px; background: var(--floresta-700); }
 .grade-noite[aria-pressed="true"] .trilho { background: rgb(255 255 255 / .22); }
 .grade-noite[aria-pressed="true"] .trilho span { background: var(--salvia-300); }
-.grade-celula { height: 52px; display: flex; align-items: center; }
+.grade-celula { position: relative; height: 52px; display: flex; align-items: center; }
 .grade-celula[data-consultada] { background: var(--salvia-100); }
+/* Tracejado leve no início de cada noite. Fica por trás das barras, que atravessam os dias sem corte. */
+.grade-celula::before, .grade-cabecalho .grade-noite::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px;
+  border-left: 1px dashed rgb(19 61 56 / .16); pointer-events: none;
+}
+.grade-cabecalho .grade-noite { position: relative; }
+.grade-cabecalho .grade-noite::before { left: -3px; top: 4px; bottom: 4px; }
+.grade-noite[aria-pressed="true"]::before, .grade-noite[data-ativa]::before { display: none; }
 .barra-reserva {
+  position: relative; z-index: 1;
   width: 100%; min-height: 34px; height: 34px; padding: 0 10px; border-radius: 0; justify-content: flex-start;
   background: var(--floresta-700); color: #ffffff; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
