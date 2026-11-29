@@ -1,5 +1,6 @@
 import { useReducer, useState } from 'react'
 import CampoBuscaPrefixo from '../../../busca/CampoBuscaPrefixo'
+import MapaDaReserva from '../../mapa/MapaDaReserva'
 import { useCancelarReserva, useRepositorios, useReserva } from '../../../contexts/HotelContexts'
 import { fluxoCancelamento, formatarMoeda, rotuloPeriodo } from './consulta'
 
@@ -35,6 +36,7 @@ function Detalhes({ id, onEditar }) {
       <dt>Total previsto</dt><dd>{r.diarias} {r.diarias === 1 ? 'diária' : 'diárias'} · {formatarMoeda(r.total)}</dd>
       <dt>Situação</dt><dd><Situacao valor={r.situacao} /></dd>
     </dl>
+    <MapaDaReserva reservaId={r.id} />
     {r.situacao === 'Vigente' && !confirmando && <div className="mt-3 flex flex-wrap gap-2">
       <button type="button" className="botao-tonal" onClick={() => onEditar?.(r.id)}>Editar</button>
       <button type="button" className="botao-perigo-texto" onClick={() => despachar({ tipo: 'pedir', reservaId: r.id })}>Cancelar reserva</button>

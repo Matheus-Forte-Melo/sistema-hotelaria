@@ -2,10 +2,8 @@ import { useState } from 'react'
 import { useEstrutura, useReservas } from '../../contexts/HotelContexts'
 import { hrefPara } from '../../navegacao'
 import { formatarMoeda } from '../reservas/formulario/logicaFormulario'
-import {
-  fluxoDoDia, formatarDataLonga, hojeISO, janelaDeNoites, linhaDoQuarto, ocupacaoPorNoite, quartosDoAndar,
-  rotuloNoite, somarDias,
-} from './mapa'
+import GradeTemporal from './GradeTemporal'
+import { fluxoDoDia, formatarDataLonga, hojeISO, janelaDeNoites, quartosDoAndar, rotuloNoite, somarDias } from './mapa'
 
 const pessoas = n => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`
 const curta = iso => rotuloNoite(iso).dia
@@ -50,44 +48,6 @@ function FluxoDoDia({ fluxo, escopo, numeroDoQuarto, onEscolher }) {
   </section>
 }
 
-function Grade({ quartos, reservas, noites, noite, ocupacao, selecionadaId, onNoite, onEscolher }) {
-  return <div className="grade-rolagem">
-    <div className="grade" style={{ '--noites': noites.length }}>
-      <div className="grade-linha grade-cabecalho">
-        <div className="grade-rotulo"><span>Quarto</span><span className="texto-apoio">ocupação por noite</span></div>
-        {noites.map((n, i) => {
-          const { semana, dia } = rotuloNoite(n)
-          const { ocupados, total } = ocupacao[i]
-          const hoje = n === hojeISO()
-          return <button key={n} type="button" className="grade-noite" aria-pressed={n === noite} onClick={() => onNoite(n)}
-            aria-label={`Consultar a noite de ${dia}, ${ocupados} de ${total} quartos ocupados`}>
-            <span className="grade-semana">{semana}{hoje && ' · hoje'}</span>
-            <strong>{dia}</strong>
-            <span className="trilho"><span style={{ width: `${total ? ocupados / total * 100 : 0}%` }} /></span>
-            <span className="grade-ocupacao">{ocupados}/{total}</span>
-          </button>
-        })}
-      </div>
-      {quartos.map(quarto => <div key={quarto.id} className="grade-linha">
-        <div className="grade-rotulo">
-          <strong>{quarto.numero}</strong>
-          <span className="texto-apoio">{pessoas(quarto.capacidade)} · {formatarMoeda(quarto.diaria)}</span>
-        </div>
-        {linhaDoQuarto(reservas, quarto.id, noites).map(celula => <div key={celula.noite} className="grade-celula"
-          data-consultada={celula.noite === noite || undefined}>
-          {celula.reserva && <button type="button" className="barra-reserva"
-            data-inicio={celula.inicio || undefined} data-fim={celula.fim || undefined}
-            aria-pressed={celula.reserva.id === selecionadaId} onClick={() => onEscolher(celula.reserva.id)}
-            title={`${celula.reserva.hospede}, de ${curta(celula.reserva.entrada)} a ${curta(celula.reserva.saida)}`}
-            aria-label={`${celula.reserva.hospede}, quarto ${quarto.numero}, de ${curta(celula.reserva.entrada)} a ${curta(celula.reserva.saida)}`}>
-            {celula.inicio ? celula.reserva.hospede : ''}
-          </button>}
-        </div>)}
-      </div>)}
-    </div>
-  </div>
-}
-
 function DetalheReserva({ reserva, quarto, andar }) {
   if (!reserva) return <section className="superficie detalhe" aria-label="Reserva selecionada">
     <h2>Nenhuma reserva selecionada</h2>
@@ -114,13 +74,18 @@ function DetalheReserva({ reserva, quarto, andar }) {
   </section>
 }
 
-/** Página inicial: mapa temporal por andar com o fluxo do dia (issue #10). */
-export default function MapaTemporal() {
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * Página inicial: mapa temporal por andar com o fluxo do dia (issue #10).
+ * `noiteInicial`, `andarInicial` e `reservaInicial` vêm do link (#mapa?noite=…&andar=…&reserva=…).
+ */
+export default function MapaTemporal({ noiteInicial, andarInicial = null, reservaInicial = null }) {
   const estrutura = useEstrutura()
   const reservas = useReservas()
-  const [noite, setNoite] = useState(hojeISO)
-  const [andarId, setAndarId] = useState(null)
-  const [selecionadaId, setSelecionadaId] = useState(null)
+  const [noite, setNoite] = useState(() => (DATA_ISO.test(noiteInicial ?? '') ? noiteInicial : hojeISO()))
+  const [andarId, setAndarId] = useState(andarInicial)
+  const [selecionadaId, setSelecionadaId] = useState(reservaInicial)
 
   if (estrutura.erro || reservas.erro) return <p role="alert" className="aviso aviso-erro">Não foi possível carregar o mapa. Verifique a conexão com a API e recarregue a página.</p>
   if (estrutura.carregando || reservas.carregando) return <p role="status" className="texto-apoio">Carregando o mapa…</p>
@@ -130,7 +95,6 @@ export default function MapaTemporal() {
   const quartos = quartosDoAndar(todosQuartos, andarId)
   const noites = janelaDeNoites(noite)
   const fluxo = fluxoDoDia(quartos, reservas.dados, noite)
-  const ocupacao = ocupacaoPorNoite(quartos, reservas.dados, noites)
   const andarAtual = andares.find(a => a.id === andarId)
   const numeroDoQuarto = id => todosQuartos.find(q => q.id === id)?.numero ?? '—'
   const selecionada = reservas.dados.find(r => r.id === selecionadaId && r.situacao === 'Vigente') ?? null
@@ -173,7 +137,7 @@ export default function MapaTemporal() {
         </div>
         {quartos.length === 0
           ? <p className="texto-apoio mapa-vazio">Nenhum quarto cadastrado neste andar. <a href={hrefPara('cadastros')}>Cadastrar quarto</a></p>
-          : <Grade quartos={quartos} reservas={reservas.dados} noites={noites} noite={noite} ocupacao={ocupacao}
+          : <GradeTemporal quartos={quartos} reservas={reservas.dados} noites={noites} noite={noite}
             selecionadaId={selecionadaId} onNoite={setNoite} onEscolher={setSelecionadaId} />}
         <p className="texto-apoio mapa-dica">Clique em um dia para consultar outra noite, ou em uma reserva para ver os detalhes.</p>
       </section>

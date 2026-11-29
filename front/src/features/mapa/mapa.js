@@ -26,6 +26,17 @@ export function janelaDeNoites(noite, { antes = 2, total = 7 } = {}) {
   return Array.from({ length: total }, (_, i) => somarDias(noite, i - antes))
 }
 
+/**
+ * Noites para mostrar uma reserva centralizada: todas as noites da estadia, com ao menos uma de folga
+ * de cada lado, completando `minimo` com o mesmo número de noites antes e depois (a sobra vai para depois).
+ */
+export function janelaDaReserva({ entrada, saida }, { minimo = 7 } = {}) {
+  const estadia = Math.round((paraUTC(saida) - paraUTC(entrada)) / MS_POR_DIA)
+  const total = Math.max(minimo, estadia + 2)
+  const antes = Math.floor((total - estadia) / 2)
+  return Array.from({ length: total }, (_, i) => somarDias(entrada, i - antes))
+}
+
 export const quartosDoAndar = (quartos, andarId) =>
   andarId == null ? quartos : quartos.filter(quarto => quarto.andarId === andarId)
 

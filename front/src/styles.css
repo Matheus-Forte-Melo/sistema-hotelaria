@@ -197,7 +197,7 @@ tbody th { font-weight: 600; }
 .legenda li { display: flex; align-items: center; gap: 6px; }
 .amostra { width: 16px; height: 10px; border-radius: 3px; }
 .amostra-reservado { background: var(--floresta-700); }
-.amostra-selecionado { background: var(--floresta-950); box-shadow: inset 0 0 0 2px var(--salvia-400); }
+.amostra-selecionado { background: var(--floresta-950); }
 .amostra-consultada { background: var(--salvia-100); }
 
 .grade-rolagem { overflow-x: auto; }
@@ -229,7 +229,19 @@ tbody th { font-weight: 600; }
 .barra-reserva:hover { background: var(--floresta-800); color: #ffffff; }
 .barra-reserva[data-inicio] { margin-left: 4px; border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
 .barra-reserva[data-fim] { margin-right: 4px; border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
-.barra-reserva[aria-pressed="true"] { background: var(--floresta-950); box-shadow: inset 0 0 0 2px var(--salvia-400); }
+.barra-reserva[aria-pressed="true"] { background: var(--floresta-950); }
+
+/* Destaque de uma reserva (mapa no detalhe da consulta): a estadia em foco, o resto esmaecido. */
+.grade-linha[data-destaque] { background: #e8efe3 !important; }
+.grade[data-com-destaque] .barra-reserva:not([data-destaque-barra]) { opacity: .35; }
+.barra-reserva[data-destaque-barra] { background: var(--floresta-950); }
+span.barra-reserva { display: flex; align-items: center; cursor: default; }
+div.grade-noite { display: flex; align-items: center; justify-content: center; }
+div.grade-noite[data-ativa] { background: var(--floresta-900); color: #ffffff; }
+.mapa-reserva { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding: 12px 0 4px; border-radius: 12px; background: var(--superficie); }
+.mapa-reserva .mapa-topo { padding: 4px 16px; }
+.mapa-reserva h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.mapa-reserva > .texto-apoio { padding: 0 16px; }
 
 .detalhe { flex: 1 1 320px; min-width: 0; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
 .detalhe h2 { font-size: 18px; font-weight: 700; }

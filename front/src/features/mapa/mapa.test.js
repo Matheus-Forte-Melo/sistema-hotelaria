@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  fluxoDoDia, formatarDataLonga, hojeISO, janelaDeNoites, linhaDoQuarto, ocupacaoPorNoite, quartosDoAndar,
+  fluxoDoDia, formatarDataLonga, hojeISO, janelaDaReserva, janelaDeNoites, linhaDoQuarto, ocupacaoPorNoite, quartosDoAndar,
   reservaNaNoite, rotuloNoite, somarDias,
 } from './mapa.js'
 
@@ -89,4 +89,25 @@ test('a linha do quarto marca o começo e o fim de cada barra de reserva', () =>
 test('rótulos de data em português', () => {
   assert.deepEqual(rotuloNoite('2026-11-29'), { semana: 'Dom', dia: '29 nov' })
   assert.equal(formatarDataLonga('2026-12-01'), 'Terça-feira, 1 de dezembro')
+})
+
+test('a janela da reserva cobre a estadia com uma noite antes e a noite da saída', () => {
+  assert.deepEqual(janelaDaReserva(reserva(1, 1, '2026-11-25', '2026-11-28'), { minimo: 0 }),
+    ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28'])
+})
+
+test('estadias curtas ficam centralizadas: as noites que faltam se dividem antes e depois', () => {
+  const janela = janelaDaReserva(reserva(1, 1, '2026-11-29', '2026-11-30'))
+  assert.deepEqual(janela, ['2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02'])
+  assert.equal(janela.indexOf('2026-11-29'), 3, 'a única noite da estadia fica na coluna do meio')
+})
+
+test('com folga ímpar, a estadia continua no centro', () => {
+  const janela = janelaDaReserva(reserva(1, 1, '2026-11-29', '2026-12-01'))
+  assert.equal(janela.length, 7)
+  assert.deepEqual([janela.indexOf('2026-11-29'), janela.length - 1 - janela.indexOf('2026-11-30')], [2, 3])
+})
+
+test('estadias longas mostram todas as noites', () => {
+  assert.equal(janelaDaReserva(reserva(1, 1, '2026-11-01', '2026-11-15')).length, 16)
 })

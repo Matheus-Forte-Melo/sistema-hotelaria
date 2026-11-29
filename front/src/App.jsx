@@ -51,7 +51,9 @@ function Pagina({ rota }) {
     <Andares />
     <HealthCheck />
   </>
-  return <MapaTemporal />
+  const numero = valor => (valor ? Number(valor) : null)
+  return <MapaTemporal key={`${params.noite}-${params.andar}-${params.reserva}`} noiteInicial={params.noite}
+    andarInicial={numero(params.andar)} reservaInicial={numero(params.reserva)} />
 }
 
 export default function App() {
