@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { HotelProvider } from './contexts/HotelContexts'
 import { mockRepositories } from './data/mockRepositories'
 import { criarQuartosMock } from './features/quartos/quartosMock'
-import Home from './Home'
+import App from './App'
 import './styles.css'
 
 const queryClient = new QueryClient()
@@ -13,6 +13,6 @@ const repositories = { ...mockRepositories, quartos: criarQuartosMock(mockReposi
 
 createRoot(document.getElementById('root')).render(
   <QueryClientProvider client={queryClient}>
-    <HotelProvider repositories={repositories}><Home /></HotelProvider>
+    <HotelProvider repositories={repositories}><App /></HotelProvider>
   </QueryClientProvider>,
 )

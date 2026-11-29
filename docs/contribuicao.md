@@ -30,7 +30,7 @@ Agentes devem preferir TDD. Escolha um critério de aceite, escreva um teste que
 
 ## Trabalhar enquanto a API está em desenvolvimento
 
-**Frontend.** Recomendamos TanStack Query para dados assíncronos. A home já usa esse caminho: componente → `useReservas()` ou `useEstrutura()` → consulta TanStack → método do repositório injetado em `HotelProvider`. Com os [repositórios de demonstração](../front/src/data/mockRepositories.js), basta rodar `npm ci` e `npm run dev` em `front/` para trabalhar nas telas. O healthcheck continuará informando se o Spring está disponível.
+**Frontend.** Recomendamos TanStack Query para dados assíncronos. As telas já usam esse caminho: componente → `useReservas()` ou `useEstrutura()` → consulta TanStack → método do repositório injetado em `HotelProvider`. Com os [repositórios de demonstração](../front/src/data/mockRepositories.js), basta rodar `npm ci` e `npm run dev` em `front/` para trabalhar nas telas. O healthcheck continuará informando se o Spring está disponível.
 
 1. Combine o formato mínimo de entrada e saída com o responsável pela issue do backend. Para uma tela de reservas, use o mesmo `quartoId` presente na lista de quartos e datas no formato `AAAA-MM-DD`.
 2. Se sua tela precisa apenas da lista, use o hook existente. Ele já recebe os dados simulados. Se precisar de outra operação, acrescente um método assíncrono no repositório da funcionalidade e exponha-o por um hook.

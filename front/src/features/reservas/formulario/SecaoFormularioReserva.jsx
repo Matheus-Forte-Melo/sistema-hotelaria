@@ -5,11 +5,11 @@ import FormularioReserva from './FormularioReserva'
 const formatarData = data => data.split('-').reverse().join('/')
 
 /**
- * Seção "Criar e editar reserva". Até a consulta da issue #9 abrir a edição, a reserva a editar
- * é escolhida aqui mesmo; depois basta renderizar <FormularioReserva reserva={...} />.
+ * Seção "Criar e editar reserva". A reserva a editar vem do link (`#nova?reserva=7`), aberto pelo mapa
+ * ou pela consulta, ou é escolhida aqui mesmo.
  */
-export default function SecaoFormularioReserva() {
-  const [reservaId, setReservaId] = useState('')
+export default function SecaoFormularioReserva({ reservaIdInicial = '' }) {
+  const [reservaId, setReservaId] = useState(String(reservaIdInicial ?? ''))
   const reservas = useReservas()
   const estrutura = useEstrutura()
 

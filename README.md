@@ -2,7 +2,7 @@
 
 O Pernoite é um projeto acadêmico para a recepção de pequenos hotéis e pousadas. A entrega prevista reúne cadastro de andares e quartos, consulta de disponibilidade, criação, edição e cancelamento de reservas e um mapa temporal. Ao escolher um andar e uma data, a recepção poderá ver quais quartos estão reservados naquela noite.
 
-O monorepo reúne a API Spring Boot em `back/` e a aplicação React com Vite, Tailwind CSS e TanStack Query em `front/`. A home já apresenta o layout das cinco funcionalidades com dados de demonstração. O healthcheck faz uma chamada real ao Spring. As operações de negócio estão planejadas na [divisão de atividades de backend e frontend](entrega/divisao-de-atividades.md), conforme o [escopo revisado](entrega/redefinicao-de-escopo.md).
+O monorepo reúne a API Spring Boot em `back/` e a aplicação React com Vite, Tailwind CSS e TanStack Query em `front/`. A aplicação abre no mapa temporal com o fluxo do dia (quem chega, quem pernoita e quem sai), usando dados de demonstração. A barra superior leva às reservas, à nova reserva e aos cadastros. O healthcheck, em **Cadastros**, faz uma chamada real ao Spring. As operações de negócio estão planejadas na [divisão de atividades de backend e frontend](entrega/divisao-de-atividades.md), conforme o [escopo revisado](entrega/redefinicao-de-escopo.md).
 
 Consulte o [guia de commits, PRs e testes](docs/contribuicao.md) antes de contribuir.
 
@@ -23,13 +23,13 @@ npm ci
 npm run dev
 ```
 
-Abra a URL impressa pelo Vite. A home exibe dados de demonstração e verifica a conexão ao abrir. O botão **Verificar conexão** repete a chamada a `/api/health`. O proxy de desenvolvimento encaminha `/api` ao Spring em `http://127.0.0.1:8080`. Para outra porta, defina `BACKEND_URL` em `front/.env.local` e reinicie o Vite. Em hospedagem estática, configure o servidor para encaminhar `/api` ao backend.
+Abra a URL impressa pelo Vite. O mapa exibe dados de demonstração. Em **Cadastros**, a aplicação verifica a conexão ao abrir, e o botão **Verificar conexão** repete a chamada a `/api/health`. O proxy de desenvolvimento encaminha `/api` ao Spring em `http://127.0.0.1:8080`. Para outra porta, defina `BACKEND_URL` em `front/.env.local` e reinicie o Vite. Em hospedagem estática, configure o servidor para encaminhar `/api` ao backend.
 
 ## Fontes de dados do frontend
 
 As consultas usam TanStack Query. Os componentes leem `useEstrutura()` e `useReservas()`. O [provider](front/src/contexts/HotelContexts.jsx) recebe dois repositórios com métodos assíncronos. `estrutura.listar()` retorna `{ andares, quartos }` e `reservas.listar()` retorna uma lista. Os campos e vínculos estão no [repositório de demonstração](front/src/data/mockRepositories.js).
 
-Quando uma API de negócio estiver pronta, implemente o método correspondente com HTTP e passe esse repositório ao provider em [main.jsx](front/src/main.jsx). Cada fonte pode ser substituída individualmente. Atualize o rótulo de demonstração da home conforme as fontes integradas. O healthcheck já consulta o Spring mesmo com os dados de negócio simulados.
+Quando uma API de negócio estiver pronta, implemente o método correspondente com HTTP e passe esse repositório ao provider em [main.jsx](front/src/main.jsx). Cada fonte pode ser substituída individualmente. As páginas são escolhidas pelo hash da URL (`#mapa`, `#reservas?nome=Ana`, `#nova?reserva=7`, `#cadastros`), definido em [navegacao.js](front/src/navegacao.js). O healthcheck já consulta o Spring mesmo com os dados de negócio simulados.
 
 Dentro de `front/`, execute `npm test` para rodar os testes unitários e `npm run build` para gerar a versão de produção em `dist/`. Os comandos Maven abaixo devem ser executados em `back/`.
 
@@ -123,7 +123,7 @@ O Maven Wrapper está incompleto no repositório. Para os comandos acima, use o 
 
 ## Dados da Etapa 1 no H2 e conexão pelo DBeaver
 
-Inicie a aplicação com o perfil Spring `dev` (`--spring.profiles.active=dev` na IDE). Os exemplos no H2 exercitam o modelo original da Etapa 1. A home usa os mocks de `front/`. A classe `DadosIniciaisDev` carrega automaticamente 2 funcionários, 2 blocos, 3 andares, 8 quartos, 5 hóspedes, 4 reservas e 1 indisponibilidade. Há exemplos de estadia finalizada, em andamento, reserva futura e cancelada, com datas relativas ao dia atual.
+Inicie a aplicação com o perfil Spring `dev` (`--spring.profiles.active=dev` na IDE). Os exemplos no H2 exercitam o modelo original da Etapa 1. O frontend usa os mocks de `front/`. A classe `DadosIniciaisDev` carrega automaticamente 2 funcionários, 2 blocos, 3 andares, 8 quartos, 5 hóspedes, 4 reservas e 1 indisponibilidade. Há exemplos de estadia finalizada, em andamento, reserva futura e cancelada, com datas relativas ao dia atual.
 
 No DBeaver, crie uma conexão **H2**, selecione a configuração por URL e informe:
 
