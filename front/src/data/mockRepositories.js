@@ -8,13 +8,15 @@ const quartos = [
   { id: 3, andarId: 2, numero: '201', capacidade: 2, diaria: 190 },
   { id: 4, andarId: 2, numero: '202', capacidade: 4, diaria: 260 },
 ]
-const reservas = [
+const reservasIniciais = [
   { id: 1, quartoId: 1, hospede: 'Marina Costa', entrada: '2026-11-24', saida: '2026-11-26', pessoas: 2, diaria: 180, situacao: 'Vigente' },
   { id: 2, quartoId: 4, hospede: 'Rafael Lima', entrada: '2026-11-25', saida: '2026-11-28', pessoas: 3, diaria: 260, situacao: 'Vigente' },
   { id: 3, quartoId: 2, hospede: 'Clara Alves', entrada: '2026-11-26', saida: '2026-11-27', pessoas: 1, diaria: 220, situacao: 'Cancelada' },
+  { id: 4, quartoId: 3, hospede: 'Marina Costa', entrada: '2026-11-28', saida: '2026-11-30', pessoas: 2, diaria: 190, situacao: 'Vigente' },
 ]
 
 const latencia = () => new Promise(resolve => setTimeout(resolve, 150))
+const DIA_MS = 24 * 60 * 60 * 1000
 
 // Reproduz as recusas da API (issue #3) para que a tela trate os mesmos motivos antes da integração.
 function validarPedido(dados, pedido, ignorarReservaId) {
@@ -38,10 +40,26 @@ function campos(pedido, quarto) {
   }
 }
 
-/** Cada chamada cria uma cópia própria dos dados, para os testes não interferirem entre si. */
+// Mesmos campos que o repositório HTTP devolve na busca, nos detalhes e no cancelamento (issue #4).
+function detalhar(dados, reserva) {
+  const quarto = dados.quartos.find(q => q.id === reserva.quartoId)
+  const diarias = (Date.parse(reserva.saida) - Date.parse(reserva.entrada)) / DIA_MS
+  return {
+    id: reserva.id, hospede: reserva.hospede, quartoId: reserva.quartoId, quarto: quarto?.numero ?? '—',
+    andar: dados.andares.find(a => a.id === quarto?.andarId)?.numero ?? null, entrada: reserva.entrada, saida: reserva.saida,
+    pessoas: reserva.pessoas, diaria: reserva.diaria, diarias, total: diarias * reserva.diaria, situacao: reserva.situacao,
+  }
+}
+
+/** Cada chamada cria uma cópia própria dos dados, para que testes e telas não interfiram entre si. */
 export function criarRepositoriosMock() {
-  const dados = structuredClone({ andares, quartos, reservas })
+  const dados = structuredClone({ andares, quartos, reservas: reservasIniciais })
   let proximoId = Math.max(...dados.reservas.map(r => r.id)) + 1
+  const encontrar = id => {
+    const reserva = dados.reservas.find(r => r.id === Number(id))
+    if (!reserva) throw new Error(`Reserva ${id} não encontrada`)
+    return reserva
+  }
 
   return {
     estrutura: {
@@ -58,12 +76,24 @@ export function criarRepositoriosMock() {
       },
       async editar(id, pedido) {
         await latencia()
-        const atual = dados.reservas.find(r => r.id === id)
-        if (!atual) throw new Error(`Reserva ${id} não encontrada`)
+        const atual = encontrar(id)
         if (atual.situacao === 'Cancelada') throw new Error('Reservas canceladas não podem ser editadas')
-        const quarto = validarPedido(dados, pedido, id)
+        const quarto = validarPedido(dados, pedido, atual.id)
         Object.assign(atual, campos(pedido, quarto))
         return structuredClone(atual)
+      },
+      async buscarPorNome(nome) {
+        const termo = nome.trim().toLowerCase()
+        return dados.reservas.filter(r => r.hospede.toLowerCase().includes(termo))
+          .sort((a, b) => a.entrada.localeCompare(b.entrada) || a.id - b.id)
+          .map(r => detalhar(dados, r))
+      },
+      async detalhar(id) { return detalhar(dados, encontrar(id)) },
+      async cancelar(id) {
+        const reserva = encontrar(id)
+        if (reserva.situacao === 'Cancelada') throw new Error(`A reserva ${id} já está cancelada`)
+        reserva.situacao = 'Cancelada'
+        return detalhar(dados, reserva)
       },
     },
   }

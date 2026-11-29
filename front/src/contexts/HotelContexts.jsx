@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { consultaEstrutura, consultaReservas, mutacaoSalvarReserva } from '../data/consultas'
+import {
+  consultaBuscaReservas, consultaEstrutura, consultaReserva, consultaReservas, mutacaoCancelarReserva, mutacaoSalvarReserva,
+} from '../data/consultas'
 
 const RepositoriosContext = createContext(null)
 
@@ -16,6 +18,12 @@ export function useRepositorios() {
 function useLista(opcoes) {
   const { data, isPending, isError } = useQuery(opcoes)
   return { dados: data, carregando: isPending, erro: isError }
+}
+
+// Para consultas que só rodam sob demanda: desativadas, não contam como carregando.
+function useConsultaSobDemanda(opcoes) {
+  const { data, isLoading, isError, error } = useQuery(opcoes)
+  return { dados: data, carregando: isLoading, erro: isError, mensagemErro: error?.message }
 }
 
 export function useEstrutura() {
@@ -42,4 +50,20 @@ export function useSalvarReserva() {
     erro: mutacao.error?.message ?? null,
     reiniciar: mutacao.reset,
   }
+}
+
+export function useBuscaReservas(nome) {
+  const repositories = useContext(RepositoriosContext)
+  return useConsultaSobDemanda(consultaBuscaReservas(repositories, nome))
+}
+
+export function useReserva(id) {
+  const repositories = useContext(RepositoriosContext)
+  return useConsultaSobDemanda(consultaReserva(repositories, id))
+}
+
+export function useCancelarReserva() {
+  const repositories = useContext(RepositoriosContext)
+  const queryClient = useQueryClient()
+  return useMutation(mutacaoCancelarReserva(repositories, queryClient))
 }
