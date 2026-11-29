@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  calcularPrevisao, formularioDaReserva, formularioVazio, opcoesDeQuarto, paraPedido, validarFormulario,
+  calcularPrevisao, escolherQuarto, formularioDaReserva, formularioVazio, opcoesDeQuarto, paraPedido, validarFormulario,
 } from './logicaFormulario.js'
 
 const quarto101 = { id: 1, andarId: 1, numero: '101', capacidade: 2, diaria: 150 }
@@ -65,4 +65,26 @@ test('mantém na lista o quarto escolhido mesmo quando a busca não o devolve', 
     { quarto: quarto101, disponivel: false },
   ])
   assert.deepEqual(opcoesDeQuarto([quarto102], [quarto101, quarto102], '2'), [{ quarto: quarto102, disponivel: true }])
+})
+
+test('no modo criar, trocar de quarto aplica a diária padrão do novo quarto', () => {
+  const quartos = [quarto101, quarto102]
+  const comQuarto101 = escolherQuarto({ ...valido, quartoId: '', diaria: '' }, '1', quartos, false)
+  assert.equal(comQuarto101.diaria, '150')
+  const comQuarto102 = escolherQuarto(comQuarto101, '2', quartos, false)
+  assert.equal(comQuarto102.quartoId, '2')
+  assert.equal(comQuarto102.diaria, '300')
+})
+
+test('no modo criar, mantém a diária alterada à mão ao trocar de quarto', () => {
+  const quartos = [quarto101, quarto102]
+  const combinada = { ...valido, quartoId: '1', diaria: '120' }
+  assert.equal(escolherQuarto(combinada, '2', quartos, false).diaria, '120')
+})
+
+test('no modo editar, trocar de quarto mantém a diária acordada', () => {
+  const quartos = [quarto101, quarto102]
+  const gravada = { ...valido, quartoId: '1', diaria: '150' }
+  assert.equal(escolherQuarto(gravada, '2', quartos, true).diaria, '150')
+  assert.equal(escolherQuarto({ ...gravada, diaria: '' }, '2', quartos, true).diaria, '300')
 })

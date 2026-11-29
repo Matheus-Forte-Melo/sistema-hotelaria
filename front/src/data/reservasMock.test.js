@@ -66,3 +66,11 @@ test('salvar pela mutação grava e invalida reservas, disponibilidade e mapa', 
     cliente.clear()
   }
 })
+
+test('recusa editar uma reserva cancelada com a mensagem da API', async () => {
+  const repositorios = criarRepositoriosMock()
+  const cancelada = (await repositorios.reservas.listar()).find(r => r.situacao === 'Cancelada')
+  await assert.rejects(
+    repositorios.reservas.editar(cancelada.id, { ...pedido, quartoId: cancelada.quartoId, pessoas: 1 }),
+    { message: 'Reservas canceladas não podem ser editadas' })
+})

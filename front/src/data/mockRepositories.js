@@ -60,7 +60,7 @@ export function criarRepositoriosMock() {
         await latencia()
         const atual = dados.reservas.find(r => r.id === id)
         if (!atual) throw new Error(`Reserva ${id} não encontrada`)
-        if (atual.situacao !== 'Vigente') throw new Error('Somente reservas vigentes podem ser editadas')
+        if (atual.situacao === 'Cancelada') throw new Error('Reservas canceladas não podem ser editadas')
         const quarto = validarPedido(dados, pedido, id)
         Object.assign(atual, campos(pedido, quarto))
         return structuredClone(atual)

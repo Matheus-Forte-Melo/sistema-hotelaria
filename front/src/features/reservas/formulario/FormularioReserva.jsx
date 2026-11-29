@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useEstrutura, useSalvarReserva } from '../../../contexts/HotelContexts'
 import {
-  calcularPrevisao, formatarMoeda, formularioDaReserva, formularioVazio, opcoesDeQuarto, paraPedido, validarFormulario,
+  calcularPrevisao, escolherQuarto, formatarMoeda, formularioDaReserva, formularioVazio, opcoesDeQuarto, paraPedido, validarFormulario,
 } from './logicaFormulario'
 import { useQuartosDisponiveisTemporario } from './useQuartosDisponiveisTemporario'
 
@@ -38,14 +38,9 @@ export default function FormularioReserva({ reserva = null, onSalva }) {
   const periodoInformado = valores.entrada && valores.saida && valores.saida > valores.entrada
 
   function alterar(campo, valor) {
-    setValores(atuais => {
-      const novos = { ...atuais, [campo]: valor }
-      if (campo === 'quartoId' && atuais.diaria === '') {
-        const quarto = quartos.find(q => String(q.id) === valor)
-        if (quarto) novos.diaria = String(quarto.diaria)
-      }
-      return novos
-    })
+    setValores(atuais => campo === 'quartoId'
+      ? escolherQuarto(atuais, valor, quartos, editando)
+      : { ...atuais, [campo]: valor })
     setAviso(null)
     if (erroApi) reiniciar()
   }

@@ -59,6 +59,20 @@ export function paraPedido(valores) {
 }
 
 /**
+ * Troca o quarto escolhido. A diária vazia recebe a diária padrão do novo quarto. No modo criar, a diária
+ * também acompanha a troca enquanto for a padrão do quarto anterior, ou seja, enquanto ninguém a alterou à mão.
+ * No modo editar, a diária acordada é mantida (regra 5).
+ */
+export function escolherQuarto(valores, quartoId, quartos, editando) {
+  const novos = { ...valores, quartoId }
+  const anterior = quartos.find(q => String(q.id) === valores.quartoId)
+  const novo = quartos.find(q => String(q.id) === quartoId)
+  const diariaPadraoAnterior = !editando && anterior && Number(valores.diaria) === anterior.diaria
+  if (novo && (valores.diaria === '' || diariaPadraoAnterior)) novos.diaria = String(novo.diaria)
+  return novos
+}
+
+/**
  * Quartos devolvidos pela busca de disponibilidade. O quarto já escolhido continua na lista, marcado como
  * indisponível, para que a recepção possa tentar salvar e ver o motivo da recusa da API.
  */
