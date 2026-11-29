@@ -8,7 +8,7 @@ function daApi(quarto) {
 }
 
 /** Recebe o fetch para permitir testes sem rede. As recusas viram erros com a mensagem devolvida pela API. */
-export function criarQuartosHttp(fetchApi = globalThis.fetch) {
+export function criarQuartosHttp(fetchApi = (...args) => globalThis.fetch(...args)) {
   async function pedir(url, opcoes) {
     const resposta = await fetchApi(url, opcoes)
     const corpo = await resposta.json().catch(() => null)
@@ -30,8 +30,10 @@ export function criarQuartosHttp(fetchApi = globalThis.fetch) {
         }),
       }))
     },
-    async buscarDisponiveis({ entrada, saida, pessoas }) {
+    /** `ignorarReserva` desconsidera a reserva em edição, para o quarto dela continuar na lista. */
+    async buscarDisponiveis({ entrada, saida, pessoas, ignorarReserva }) {
       const filtro = new URLSearchParams({ entrada, saida, pessoas: String(pessoas) })
+      if (ignorarReserva != null) filtro.set('ignorarReserva', String(ignorarReserva))
       return (await pedir(`/api/quartos/disponiveis?${filtro}`)).map(daApi)
     },
   }

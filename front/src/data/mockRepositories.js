@@ -82,6 +82,13 @@ export function criarRepositoriosMock() {
         Object.assign(atual, campos(pedido, quarto))
         return structuredClone(atual)
       },
+      /** Como GET /api/mapa/reservas: confirmadas ou em andamento que ocupam alguma noite de [inicio, fim). */
+      async listarPeriodo({ inicio, fim, andarId }) {
+        const doAndar = id => andarId == null || dados.quartos.find(q => q.id === id)?.andarId === Number(andarId)
+        return structuredClone(dados.reservas.filter(r => ['Vigente', 'Em andamento'].includes(r.situacao)
+          && r.entrada < fim && r.saida > inicio && doAndar(r.quartoId))
+          .sort((a, b) => a.entrada.localeCompare(b.entrada) || a.id - b.id))
+      },
       /** Como a API: reservas cujo nome de referência começa com o termo (LIKE 'termo%'). */
       async buscarPorNome(nome) {
         const termo = nome.trim().toLocaleLowerCase('pt-BR')

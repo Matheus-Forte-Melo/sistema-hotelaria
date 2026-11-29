@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  consultaEstrutura, consultaReserva, consultaReservas, mutacaoCancelarReserva, mutacaoSalvarReserva,
+  consultaEstrutura, consultaReserva, consultaReservasNoPeriodo, mutacaoCancelarReserva, mutacaoSalvarReserva,
 } from '../data/consultas'
 
 const RepositoriosContext = createContext(null)
@@ -31,9 +31,10 @@ export function useEstrutura() {
   return useLista(consultaEstrutura(repositories))
 }
 
-export function useReservas() {
+/** Reservas que ocupam alguma noite de [inicio, fim). Mantém a lista anterior enquanto a nova janela chega. */
+export function useReservasNoPeriodo(periodo) {
   const repositories = useContext(RepositoriosContext)
-  return useLista(consultaReservas(repositories))
+  return useConsultaSobDemanda(consultaReservasNoPeriodo(repositories, periodo))
 }
 
 /**

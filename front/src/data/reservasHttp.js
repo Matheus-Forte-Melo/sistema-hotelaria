@@ -1,4 +1,4 @@
-// Busca, detalhes e cancelamento pela API do backend (issue #4). Mantém os campos dos repositórios de demonstração.
+// Reservas pela API do backend: criação e edição (#3), busca, detalhes e cancelamento (#4) e período do mapa (#5). Mantém os campos dos repositórios de demonstração.
 const SITUACOES = { CONFIRMADA: 'Vigente', CANCELADA: 'Cancelada', EM_ANDAMENTO: 'Em andamento', FINALIZADA: 'Finalizada' }
 
 function daApi(reserva) {
@@ -10,8 +10,18 @@ function daApi(reserva) {
   }
 }
 
+/** Pedido do formulário (#8) no formato do ReservaRequest da API (#3). */
+function paraApi(pedido) {
+  return {
+    nomeHospede: pedido.hospede?.trim(), quartoId: pedido.quartoId, dataEntrada: pedido.entrada, dataSaida: pedido.saida,
+    quantidadePessoas: pedido.pessoas, valorDiaria: pedido.diaria,
+  }
+}
+
+const json = (method, corpo) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+
 /** Recebe o fetch para permitir testes sem rede. As recusas viram erros com a mensagem devolvida pela API. */
-export function criarReservasHttp(fetchApi = globalThis.fetch) {
+export function criarReservasHttp(fetchApi = (...args) => globalThis.fetch(...args)) {
   async function pedir(url, opcoes) {
     const resposta = await fetchApi(url, opcoes)
     const corpo = await resposta.json().catch(() => null)
@@ -19,6 +29,18 @@ export function criarReservasHttp(fetchApi = globalThis.fetch) {
     return corpo
   }
   return {
+    async criar(pedido) {
+      return daApi(await pedir('/api/reservas', json('POST', paraApi(pedido))))
+    },
+    async editar(id, pedido) {
+      return daApi(await pedir(`/api/reservas/${id}`, json('PUT', paraApi(pedido))))
+    },
+    /** Reservas que ocupam alguma noite de [inicio, fim), de um andar ou de todos (mapa temporal, #5). */
+    async listarPeriodo({ inicio, fim, andarId }, { signal } = {}) {
+      const filtro = new URLSearchParams({ inicio, fim })
+      if (andarId != null) filtro.set('andarId', String(andarId))
+      return (await pedir(`/api/mapa/reservas?${filtro}`, signal ? { signal } : undefined)).map(daApi)
+    },
     /** Reservas cujo nome começa com `nome`. O `signal` deixa o TanStack Query cancelar buscas obsoletas. */
     async buscarPorNome(nome, { signal } = {}) {
       return (await pedir(`/api/reservas?nome=${encodeURIComponent(nome.trim())}`, signal ? { signal } : undefined)).map(daApi)

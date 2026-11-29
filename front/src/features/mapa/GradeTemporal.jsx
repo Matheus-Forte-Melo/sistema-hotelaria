@@ -48,7 +48,7 @@ export default function GradeTemporal({ quartos, reservas, noites, noite, seleci
       </div>
       {quartos.map(quarto => {
         const celulas = linhaDoQuarto(reservas, quarto.id, noites)
-        const temDestaque = celulas.some(c => c.reserva?.id === destaqueId)
+        const temDestaque = destaqueId != null && celulas.some(c => c.reserva?.id === destaqueId)
         return <div key={quarto.id} className="grade-linha" data-destaque={temDestaque || undefined}>
           <div className="grade-rotulo">
             <strong>{quarto.numero}</strong>

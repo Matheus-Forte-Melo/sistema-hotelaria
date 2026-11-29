@@ -100,7 +100,9 @@ test('consulta de disponibilidade usa os filtros na chave e só roda com uma bus
   const cliente = new QueryClient()
   const filtro = { entrada: '2026-11-11', saida: '2026-11-13', pessoas: 3 }
   try {
-    assert.deepEqual(consultaDisponibilidade(cenario(), filtro).queryKey, ['disponibilidade', '2026-11-11', '2026-11-13', 3])
+    assert.deepEqual(consultaDisponibilidade(cenario(), filtro).queryKey, ['disponibilidade', '2026-11-11', '2026-11-13', 3, null])
+    assert.deepEqual(consultaDisponibilidade(cenario(), { ...filtro, ignorarReserva: 7 }).queryKey,
+      ['disponibilidade', '2026-11-11', '2026-11-13', 3, 7], 'a edição tem cache próprio')
     assert.equal(consultaDisponibilidade(cenario(), null).enabled, false)
     assert.deepEqual(numeros(await cliente.fetchQuery(consultaDisponibilidade({ quartos: cenario() }, filtro))), ['102'])
     assert.deepEqual(consultaQuartos({ quartos: cenario() }, 1).queryKey, ['quartos', 1])

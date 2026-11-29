@@ -37,19 +37,23 @@ export function janelaDaReserva({ entrada, saida }, { minimo = 7 } = {}) {
   return Array.from({ length: total }, (_, i) => somarDias(entrada, i - antes))
 }
 
+/** Situações que ocupam o quarto, como no backend: confirmada (Vigente) ou em andamento. */
+export const SITUACOES_QUE_OCUPAM = ['Vigente', 'Em andamento']
+export const ocupaQuarto = reserva => SITUACOES_QUE_OCUPAM.includes(reserva.situacao)
+
 export const quartosDoAndar = (quartos, andarId) =>
   andarId == null ? quartos : quartos.filter(quarto => quarto.andarId === andarId)
 
 /** Reserva vigente que ocupa o quarto na noite informada, ou null. */
 export function reservaNaNoite(reservas, quartoId, noite) {
-  return reservas.find(r => r.situacao === 'Vigente' && r.quartoId === quartoId
+  return reservas.find(r => ocupaQuarto(r) && r.quartoId === quartoId
     && r.entrada <= noite && noite < r.saida) ?? null
 }
 
 /** Quem chega, quantos quartos pernoitam ocupados e quem sai na data, considerando só os quartos informados. */
 export function fluxoDoDia(quartos, reservas, noite) {
   const ids = new Set(quartos.map(quarto => quarto.id))
-  const vigentes = reservas.filter(r => r.situacao === 'Vigente' && ids.has(r.quartoId))
+  const vigentes = reservas.filter(r => ocupaQuarto(r) && ids.has(r.quartoId))
   const pernoitam = quartos.filter(quarto => reservaNaNoite(vigentes, quarto.id, noite)).length
   const total = quartos.length
   return {

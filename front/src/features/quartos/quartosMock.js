@@ -47,12 +47,12 @@ export function criarQuartosMock({ estrutura, reservas }) {
     },
 
     /** Quartos que comportam o grupo e não têm reserva vigente em nenhuma noite de [entrada, saída). */
-    async buscarDisponiveis({ entrada, saida, pessoas }) {
+    async buscarDisponiveis({ entrada, saida, pessoas, ignorarReserva }) {
       const erro = validarBusca({ entrada, saida, pessoas })
       if (erro) throw new Error(erro)
       const { andares, quartos } = await carregar()
       const ocupadas = (await reservas.listar())
-        .filter(r => r.situacao !== 'Cancelada' && r.entrada < saida && r.saida > entrada)
+        .filter(r => r.situacao !== 'Cancelada' && r.id !== Number(ignorarReserva) && r.entrada < saida && r.saida > entrada)
         .map(r => r.quartoId)
       return quartos.filter(q => q.capacidade >= Number(pessoas) && !ocupadas.includes(q.id))
         .map(q => comAndar(q, andares)).sort(ordenar)

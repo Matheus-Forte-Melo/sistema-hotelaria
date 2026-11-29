@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useEstrutura, useReservas } from '../../contexts/HotelContexts'
+import { useEstrutura, useReservasNoPeriodo } from '../../contexts/HotelContexts'
 import { hrefPara } from '../../navegacao'
 import { formatarMoeda } from '../reservas/formulario/logicaFormulario'
 import GradeTemporal from './GradeTemporal'
-import { fluxoDoDia, formatarDataLonga, hojeISO, janelaDeNoites, quartosDoAndar, rotuloNoite, somarDias } from './mapa'
+import { fluxoDoDia, formatarDataLonga, hojeISO, janelaDeNoites, ocupaQuarto, quartosDoAndar, rotuloNoite, somarDias } from './mapa'
 
 const pessoas = n => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`
 const curta = iso => rotuloNoite(iso).dia
@@ -57,7 +57,7 @@ function DetalheReserva({ reserva, quarto, andar }) {
   return <section className="superficie detalhe" aria-labelledby="detalhe-titulo">
     <div className="detalhe-topo">
       <div><span className="texto-apoio">Reserva selecionada</span><h2 id="detalhe-titulo">{reserva.hospede}</h2></div>
-      <span className="selo selo-vigente">Vigente</span>
+      <span className="selo selo-vigente">{reserva.situacao}</span>
     </div>
     <dl className="lista-dados">
       <dt>Quarto</dt><dd>{quarto?.numero ?? '—'}{andar != null && ` · ${andar}º andar`}</dd>
@@ -82,22 +82,23 @@ const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/
  */
 export default function MapaTemporal({ noiteInicial, andarInicial = null, reservaInicial = null }) {
   const estrutura = useEstrutura()
-  const reservas = useReservas()
   const [noite, setNoite] = useState(() => (DATA_ISO.test(noiteInicial ?? '') ? noiteInicial : hojeISO()))
   const [andarId, setAndarId] = useState(andarInicial)
   const [selecionadaId, setSelecionadaId] = useState(reservaInicial)
+  const noites = janelaDeNoites(noite)
+  // Uma consulta por janela, do hotel inteiro: trocar de andar filtra no navegador, sem nova chamada.
+  const reservas = useReservasNoPeriodo({ inicio: noites[0], fim: somarDias(noites.at(-1), 1) })
 
   if (estrutura.erro || reservas.erro) return <p role="alert" className="aviso aviso-erro">Não foi possível carregar o mapa. Verifique a conexão com a API e recarregue a página.</p>
-  if (estrutura.carregando || reservas.carregando) return <p role="status" className="texto-apoio">Carregando o mapa…</p>
+  if (estrutura.carregando || reservas.carregando || !reservas.dados) return <p role="status" className="texto-apoio">Carregando o mapa…</p>
 
   const andares = [...estrutura.dados.andares].sort((a, b) => a.numero - b.numero)
   const todosQuartos = estrutura.dados.quartos
   const quartos = quartosDoAndar(todosQuartos, andarId)
-  const noites = janelaDeNoites(noite)
   const fluxo = fluxoDoDia(quartos, reservas.dados, noite)
   const andarAtual = andares.find(a => a.id === andarId)
   const numeroDoQuarto = id => todosQuartos.find(q => q.id === id)?.numero ?? '—'
-  const selecionada = reservas.dados.find(r => r.id === selecionadaId && r.situacao === 'Vigente') ?? null
+  const selecionada = reservas.dados.find(r => r.id === selecionadaId && ocupaQuarto(r)) ?? null
   const quartoSelecionado = todosQuartos.find(q => q.id === selecionada?.quartoId)
   const andarSelecionado = andares.find(a => a.id === quartoSelecionado?.andarId)?.numero
   const ehHoje = noite === hojeISO()

@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { useEstrutura } from './contexts/HotelContexts'
+import { useEstrutura, useRepositorios } from './contexts/HotelContexts'
 import MapaTemporal from './features/mapa/MapaTemporal'
 import QuartosDisponibilidade from './features/quartos/QuartosDisponibilidade'
 import ConsultaReservas from './features/reservas/consulta/ConsultaReservas'
@@ -26,7 +26,7 @@ function Andares() {
   const { dados } = useEstrutura()
   return <section className="feature" aria-labelledby="andares-titulo">
     <h2 id="andares-titulo" className="section-title">Andares</h2>
-    <p className="texto-apoio">O cadastro de andares chega com a issue #6. Andares disponíveis:</p>
+    <p className="texto-apoio">O cadastro de andares chega com as issues #1 e #6. Até lá, a lista vem dos andares que já têm quartos:</p>
     <ul className="floor-list">{dados?.andares.map(andar => <li key={andar.id}>{andar.numero}º andar</li>)}</ul>
   </section>
 }
@@ -60,7 +60,7 @@ export default function App() {
   const rota = useRota()
   useEffect(() => { document.title = `${TITULOS[rota.pagina]} · Pernoite` }, [rota.pagina])
   return <>
-    <BarraSuperior pagina={rota.pagina} />
+    <BarraSuperior pagina={rota.pagina} demonstracao={useRepositorios()?.fonte === 'mock'} />
     <main className="conteudo"><Pagina rota={rota} /></main>
   </>
 }

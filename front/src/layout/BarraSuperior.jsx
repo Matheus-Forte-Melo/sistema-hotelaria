@@ -13,7 +13,7 @@ export function Logotipo() {
   return <span className="logotipo">Per<em>noite</em></span>
 }
 
-export default function BarraSuperior({ pagina }) {
+export default function BarraSuperior({ pagina, demonstracao = false }) {
   const [nome, setNome] = useState('')
   const campo = useRef(null)
 
@@ -39,6 +39,7 @@ export default function BarraSuperior({ pagina }) {
 
   return <header className="barra-superior">
     <a href={hrefPara('mapa')} className="barra-marca" aria-label="Pernoite, ir para o mapa"><Logotipo /></a>
+    {demonstracao && <span className="selo selo-demonstracao" title="VITE_FONTE=mock: dados fictícios do navegador, sem backend">Dados de demonstração</span>}
     <nav aria-label="Principal" className="barra-abas">
       {ABAS.map(([id, titulo]) => <a key={id} href={hrefPara(id)} aria-current={pagina === id ? 'page' : undefined}>{titulo}</a>)}
     </nav>

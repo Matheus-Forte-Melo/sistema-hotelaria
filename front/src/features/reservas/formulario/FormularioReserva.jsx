@@ -3,7 +3,7 @@ import { useEstrutura, useSalvarReserva } from '../../../contexts/HotelContexts'
 import {
   calcularPrevisao, escolherQuarto, formatarMoeda, formularioDaReserva, formularioVazio, opcoesDeQuarto, paraPedido, validarFormulario,
 } from './logicaFormulario'
-import { useQuartosDisponiveisTemporario } from './useQuartosDisponiveisTemporario'
+import { useDisponibilidade } from '../../quartos/hooks'
 
 function Campo({ nome, rotulo, erro, children }) {
   return <label className="campo-reserva">
@@ -24,9 +24,13 @@ export default function FormularioReserva({ reserva = null, onSalva }) {
   const [aviso, setAviso] = useState(null)
   const estrutura = useEstrutura()
   const { salvar, salvando, erro: erroApi, reiniciar } = useSalvarReserva()
-  const disponibilidade = useQuartosDisponiveisTemporario({
-    entrada: valores.entrada, saida: valores.saida, pessoas: valores.pessoas, ignorarReservaId: reserva?.id ?? null,
-  })
+  const pessoas = Number(valores.pessoas)
+  const buscaValida = valores.entrada && valores.saida && valores.saida > valores.entrada && Number.isInteger(pessoas) && pessoas >= 1
+  // Disponibilidade da API (#2). Na edição, a própria reserva não tira o quarto dela da lista.
+  const disponibilidade = useDisponibilidade(buscaValida
+    ? { entrada: valores.entrada, saida: valores.saida, pessoas, ignorarReserva: reserva?.id }
+    : null)
+  const disponiveis = disponibilidade.dados ?? []
 
   const quartos = estrutura.dados?.quartos ?? []
   const andares = estrutura.dados?.andares ?? []
@@ -34,7 +38,7 @@ export default function FormularioReserva({ reserva = null, onSalva }) {
   const erros = validarFormulario(valores, quartoEscolhido)
   const errosVisiveis = tentouEnviar ? erros : {}
   const previsao = calcularPrevisao(valores)
-  const opcoes = opcoesDeQuarto(disponibilidade.dados, quartos, valores.quartoId)
+  const opcoes = opcoesDeQuarto(disponiveis, quartos, valores.quartoId)
   const periodoInformado = valores.entrada && valores.saida && valores.saida > valores.entrada
 
   function alterar(campo, valor) {
@@ -101,7 +105,7 @@ export default function FormularioReserva({ reserva = null, onSalva }) {
       </Campo>
     </div>
 
-    {periodoInformado && !disponibilidade.carregando && disponibilidade.dados.length === 0 &&
+    {buscaValida && !disponibilidade.carregando && disponibilidade.dados && disponiveis.length === 0 &&
       <p className="dica">Nenhum quarto comporta {valores.pessoas} pessoa(s) em todas as noites desse período.</p>}
     {quartoEscolhido && !opcoes.find(opcao => opcao.quarto.id === quartoEscolhido.id)?.disponivel && periodoInformado &&
       <p className="dica">O quarto {quartoEscolhido.numero} aparece ocupado nesse período. Ao salvar, o sistema confirmará.</p>}

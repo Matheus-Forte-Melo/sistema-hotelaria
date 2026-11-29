@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   fluxoDoDia, formatarDataLonga, hojeISO, janelaDaReserva, janelaDeNoites, linhaDoQuarto, ocupacaoPorNoite, quartosDoAndar,
-  reservaNaNoite, rotuloNoite, somarDias,
+  ocupaQuarto, reservaNaNoite, rotuloNoite, somarDias,
 } from './mapa.js'
 
 const quartos = [
@@ -110,4 +110,16 @@ test('com folga ímpar, a estadia continua no centro', () => {
 
 test('estadias longas mostram todas as noites', () => {
   assert.equal(janelaDaReserva(reserva(1, 1, '2026-11-01', '2026-11-15')).length, 16)
+})
+
+test('reservas em andamento ocupam o quarto; canceladas e finalizadas não', () => {
+  const reservas = [
+    { ...reserva(1, 1, '2026-11-28', '2026-11-30'), situacao: 'Em andamento' },
+    reserva(2, 2, '2026-11-28', '2026-11-30', 'Finalizada'),
+    reserva(3, 3, '2026-11-28', '2026-11-30', 'Cancelada'),
+  ]
+  assert.equal(ocupaQuarto(reservas[0]), true)
+  assert.equal(reservaNaNoite(reservas, 1, '2026-11-29').id, 1)
+  assert.equal(reservaNaNoite(reservas, 2, '2026-11-29'), null)
+  assert.equal(fluxoDoDia(quartos, reservas, '2026-11-30').saem.length, 1)
 })

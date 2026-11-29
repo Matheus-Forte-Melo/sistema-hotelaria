@@ -1,4 +1,4 @@
-import { mutationOptions, queryOptions } from '@tanstack/react-query'
+import { keepPreviousData, mutationOptions, queryOptions } from '@tanstack/react-query'
 
 export function consultaEstrutura(repositories) {
   return queryOptions({
@@ -7,10 +7,16 @@ export function consultaEstrutura(repositories) {
   })
 }
 
-export function consultaReservas(repositories) {
+/**
+ * Reservas que ocupam alguma noite de [inicio, fim) (mapa temporal). A chave começa com 'reservas',
+ * então criar, editar ou cancelar uma reserva invalida também o mapa.
+ */
+export function consultaReservasNoPeriodo(repositories, { inicio, fim, andarId = null }) {
   return queryOptions({
-    queryKey: ['reservas'],
-    queryFn: () => repositories.reservas.listar(),
+    queryKey: ['reservas', 'periodo', inicio, fim, andarId],
+    queryFn: ({ signal }) => repositories.reservas.listarPeriodo({ inicio, fim, andarId }, { signal }),
+    enabled: Boolean(inicio && fim),
+    placeholderData: keepPreviousData,
   })
 }
 
