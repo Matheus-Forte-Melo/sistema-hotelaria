@@ -9,7 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -34,12 +33,11 @@ import br.com.hotelaria.hotelaria.repository.QuartoRepository;
 import br.com.hotelaria.hotelaria.repository.ReservaRepository;
 
 /**
- * Seed de desenvolvimento: a cada inicialização apaga os dados e recria um hotel fictício com datas relativas
+ * Seed de demonstração: a cada inicialização apaga os dados e recria um hotel fictício com datas relativas
  * a hoje, para o mapa sempre ter quem chega, quem pernoita e quem sai.
- * Roda só no perfil {@code dev}; {@code app.seed.enabled=false} desliga mesmo em dev. Nunca roda em produção.
+ * Roda em qualquer perfil (projeto acadêmico); {@code app.seed.enabled=false} desliga.
  */
 @Component
-@Profile("dev")
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = true)
 public class DadosIniciaisDev implements CommandLineRunner {
 
@@ -145,7 +143,7 @@ public class DadosIniciaisDev implements CommandLineRunner {
             "Manutenção do ar-condicionado", admin));
 
         reservas.flush();
-        log.info("Seed de desenvolvimento: {} andares, {} quartos, {} reservas em torno de {}",
+        log.info("Seed de demonstração: {} andares, {} quartos, {} reservas em torno de {}",
             andares.count(), quartos.count(), reservas.count(), hoje);
     }
 

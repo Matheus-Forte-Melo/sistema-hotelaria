@@ -24,13 +24,12 @@ public class SecurityConfig {
     }
 
     /**
-     * Libera a API somente no perfil dev, para o frontend de desenvolvimento usar os dados do seed.
-     * O escopo atual não tem tela de login; fora do dev a API continua exigindo autenticação.
+     * Projeto acadêmico sem tela de login: a API fica liberada em qualquer perfil, sem autenticação nem token CSRF.
+     * Antes de expor o sistema fora da sala de aula, troque por autenticação de verdade.
      */
     @Bean
     @Order(2)
-    @Profile("dev")
-    public SecurityFilterChain apiDevFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain apiFilterChain(HttpSecurity http) throws Exception {
         return http
             .securityMatcher("/api/**")
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())

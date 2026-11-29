@@ -27,7 +27,7 @@ Abra a URL impressa pelo Vite. O mapa exibe dados de demonstração. Em **Cadast
 
 ## Fontes de dados do frontend
 
-Por padrão, o frontend usa a API do Spring. Suba o backend com o perfil `dev`: o seed recria um hotel fictício a cada start (veja abaixo). Para trabalhar sem backend, crie `front/.env.local` com `VITE_FONTE=mock`. A barra superior mostra **Dados de demonstração** nesse modo.
+Por padrão, o frontend usa a API do Spring. Suba o backend, com ou sem o perfil `dev`: o seed recria um hotel fictício a cada start (veja abaixo). Para trabalhar sem backend, crie `front/.env.local` com `VITE_FONTE=mock`. A barra superior mostra **Dados de demonstração** nesse modo.
 
 As consultas usam TanStack Query, e o [provider](front/src/contexts/HotelContexts.jsx) recebe os repositórios montados em [repositorios.js](front/src/data/repositorios.js):
 
@@ -113,7 +113,7 @@ Resposta esperada: HTTP `200`, com os campos abaixo, cuja ordem pode variar:
 }
 ```
 
-O healthcheck confirma que a API responde; não verifica consultas ao banco. A raiz `/` não contém frontend. A segurança libera `/api/health` (e `/h2-console` no perfil `dev`) e exige autenticação nas demais rotas; login por e-mail e perfis de usuário ainda não estão implementados.
+O healthcheck confirma que a API responde; não verifica consultas ao banco. A raiz `/` não contém frontend. A segurança libera toda a API (`/api/**`) e, no perfil `dev`, o `/h2-console`; as demais rotas exigem autenticação. Login por e-mail e perfis de usuário ainda não estão implementados.
 
 ## Banco, terminal e testes
 
@@ -135,9 +135,9 @@ O Maven Wrapper está incompleto no repositório. Para os comandos acima, use o 
 
 ## Dados da Etapa 1 no H2 e conexão pelo DBeaver
 
-Inicie a aplicação com o perfil Spring `dev` (`--spring.profiles.active=dev` na IDE). A cada start, a classe `DadosIniciaisDev` apaga os dados e recria um hotel fictício com 1 bloco, 3 andares, 10 quartos e 14 reservas, com datas relativas ao dia atual. Há hóspedes chegando, pernoitando e saindo hoje, uma troca de hóspede no dia da saída, duas reservas de "Marina Costa", uma estadia finalizada e uma reserva cancelada. O seed só existe no perfil `dev`. Para iniciar com o banco vazio, use `app.seed.enabled=false`.
+Inicie a aplicação; o perfil `dev` (`--spring.profiles.active=dev` na IDE) acrescenta o console e a porta TCP do H2. A cada start, em qualquer perfil, a classe `DadosIniciaisDev` apaga os dados e recria um hotel fictício com 1 bloco, 3 andares, 10 quartos e 14 reservas, com datas relativas ao dia atual. Há hóspedes chegando, pernoitando e saindo hoje, uma troca de hóspede no dia da saída, duas reservas de "Marina Costa", uma estadia finalizada e uma reserva cancelada. Para iniciar com o banco vazio, use `app.seed.enabled=false`. Os testes já desligam o seed em `back/src/test/resources/application.properties`.
 
-No perfil `dev`, a API (`/api/**`) fica liberada sem login e sem token CSRF, para o frontend de desenvolvimento. O escopo atual não tem tela de login. Fora do perfil `dev`, a API continua exigindo autenticação.
+Por ser um projeto acadêmico sem tela de login, a API (`/api/**`) fica liberada sem autenticação e sem token CSRF em qualquer perfil. Antes de expor o sistema fora da sala de aula, é preciso trocar isso por autenticação de verdade.
 
 No DBeaver, crie uma conexão **H2**, selecione a configuração por URL e informe:
 

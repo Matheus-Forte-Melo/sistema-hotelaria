@@ -30,7 +30,7 @@ Agentes devem preferir TDD. Escolha um critério de aceite, escreva um teste que
 
 ## Trabalhar enquanto a API está em desenvolvimento
 
-**Frontend.** Recomendamos TanStack Query para dados assíncronos. As telas já usam esse caminho: componente → hook (`useEstrutura()`, `useReservasNoPeriodo()`, `useReserva()`) → consulta TanStack → método do repositório injetado em `HotelProvider`. Por padrão, os repositórios usam a API: suba o backend com o perfil `dev`, que carrega o seed. Sem backend, `VITE_FONTE=mock` em `front/.env.local` usa os [repositórios de demonstração](../front/src/data/mockRepositories.js).
+**Frontend.** Recomendamos TanStack Query para dados assíncronos. As telas já usam esse caminho: componente → hook (`useEstrutura()`, `useReservasNoPeriodo()`, `useReserva()`) → consulta TanStack → método do repositório injetado em `HotelProvider`. Por padrão, os repositórios usam a API: suba o backend, que carrega o seed a cada start. Sem backend, `VITE_FONTE=mock` em `front/.env.local` usa os [repositórios de demonstração](../front/src/data/mockRepositories.js).
 
 1. Combine o formato mínimo de entrada e saída com o responsável pela issue do backend. Para uma tela de reservas, use o mesmo `quartoId` presente na lista de quartos e datas no formato `AAAA-MM-DD`.
 2. Se sua tela precisa apenas da lista, use o hook existente. Ele já recebe os dados simulados. Se precisar de outra operação, acrescente um método assíncrono no repositório da funcionalidade e exponha-o por um hook.
