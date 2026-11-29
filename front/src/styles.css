@@ -150,6 +150,13 @@ input:focus-visible, select:focus-visible { outline-offset: 0; }
 .floor-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .floor-list li { padding: 8px 14px; border-radius: 999px; background: var(--suave); }
 
+/* Busca por prefixo: a lista anterior fica esmaecida enquanto a nova chega. */
+.busca-prefixo { display: flex; flex-direction: column; gap: 10px; }
+.busca-prefixo form { display: grid; gap: 6px; max-width: 520px; }
+.busca-status { min-height: 1.45em; }
+.busca-resultados { transition: opacity .15s; }
+.busca-resultados[data-desatualizada] { opacity: .6; }
+
 /* Tabelas: linhas alternadas no lugar de divisórias. */
 table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
 th, td { padding: 12px; }

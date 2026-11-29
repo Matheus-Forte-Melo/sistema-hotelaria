@@ -88,14 +88,15 @@ class ReservaConsultaCancelamentoTest {
     }
 
     @Test
-    void buscaIgnoraMaiusculasEspacosEAceitaParteDoNome() {
+    void buscaIgnoraMaiusculasEspacosEUsaOInicioDoNome() {
         reservar("Ana Souza", q101, DIA_10, DIA_12, 2);
         reservar("Mariana Costa", q202, DIA_10, DIA_12, 2);
 
-        assertThat(service.buscarPorNome("  ana  ")).extracting(ReservaResponse::nomeHospede)
-            .containsExactlyInAnyOrder("Ana Souza", "Mariana Costa");
-        assertThat(service.buscarPorNome("SOUZA")).extracting(ReservaResponse::nomeHospede)
+        assertThat(service.buscarPorNome("  an  ")).extracting(ReservaResponse::nomeHospede)
             .containsExactly("Ana Souza");
+        assertThat(service.buscarPorNome("MAR")).extracting(ReservaResponse::nomeHospede)
+            .containsExactly("Mariana Costa");
+        assertThat(service.buscarPorNome("Souza")).as("trecho no meio do nome não conta").isEmpty();
         assertThat(service.buscarPorNome("Carla")).isEmpty();
     }
 

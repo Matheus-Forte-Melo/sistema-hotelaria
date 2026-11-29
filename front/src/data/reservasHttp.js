@@ -19,8 +19,9 @@ export function criarReservasHttp(fetchApi = globalThis.fetch) {
     return corpo
   }
   return {
-    async buscarPorNome(nome) {
-      return (await pedir(`/api/reservas?nome=${encodeURIComponent(nome.trim())}`)).map(daApi)
+    /** Reservas cujo nome começa com `nome`. O `signal` deixa o TanStack Query cancelar buscas obsoletas. */
+    async buscarPorNome(nome, { signal } = {}) {
+      return (await pedir(`/api/reservas?nome=${encodeURIComponent(nome.trim())}`, signal ? { signal } : undefined)).map(daApi)
     },
     async detalhar(id) {
       return daApi(await pedir(`/api/reservas/${id}`))

@@ -44,11 +44,12 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     List<Reserva> findByQuartoIdAndSituacao(Long quartoId, SituacaoReserva situacao);
 
     /**
-     * Busca da recepção pelo nome de referência, por trecho e sem diferenciar maiúsculas (RF08, issue #4).
+     * Busca da recepção pelo início do nome de referência ({@code LIKE 'termo%'}), sem diferenciar maiúsculas
+     * (RF08, issue #4). O prefixo permite ao frontend filtrar localmente as buscas mais longas.
      * Inclui reservas canceladas, que continuam consultáveis (regra 4). Carrega quarto e andar para a resposta.
      */
     @EntityGraph(attributePaths = { "quarto", "quarto.andar" })
-    List<Reserva> findByNomeHospedeContainingIgnoreCaseOrderByDataEntradaPrevistaAscIdAsc(String nome);
+    List<Reserva> findByNomeHospedeStartingWithIgnoreCaseOrderByDataEntradaPrevistaAscIdAsc(String nome);
 
     /** Histórico do hóspede (RF18). */
     List<Reserva> findByHospedesIdOrderByDataEntradaPrevistaDesc(Long hospedeId);

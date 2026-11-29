@@ -28,15 +28,6 @@ export function mutacaoSalvarReserva(repositories, queryClient) {
   })
 }
 
-export function consultaBuscaReservas(repositories, nome) {
-  const termo = nome.trim()
-  return queryOptions({
-    queryKey: ['reservas', 'busca', termo],
-    queryFn: () => repositories.reservas.buscarPorNome(termo),
-    enabled: termo.length > 0,
-  })
-}
-
 export function consultaReserva(repositories, id) {
   return queryOptions({
     queryKey: ['reservas', 'detalhe', id],

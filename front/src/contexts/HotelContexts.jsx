@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  consultaBuscaReservas, consultaEstrutura, consultaReserva, consultaReservas, mutacaoCancelarReserva, mutacaoSalvarReserva,
+  consultaEstrutura, consultaReserva, consultaReservas, mutacaoCancelarReserva, mutacaoSalvarReserva,
 } from '../data/consultas'
 
 const RepositoriosContext = createContext(null)
@@ -50,11 +50,6 @@ export function useSalvarReserva() {
     erro: mutacao.error?.message ?? null,
     reiniciar: mutacao.reset,
   }
-}
-
-export function useBuscaReservas(nome) {
-  const repositories = useContext(RepositoriosContext)
-  return useConsultaSobDemanda(consultaBuscaReservas(repositories, nome))
 }
 
 export function useReserva(id) {

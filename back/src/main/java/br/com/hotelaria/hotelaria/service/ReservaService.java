@@ -65,7 +65,7 @@ public class ReservaService {
     }
 
     /**
-     * Localiza reservas pelo nome de referência (issue #4, RF08), por trecho e sem diferenciar maiúsculas.
+     * Localiza reservas pelo início do nome de referência (issue #4, RF08), sem diferenciar maiúsculas.
      * Inclui as canceladas, que continuam consultáveis (regra 4). Ordena por entrada para distinguir
      * reservas do mesmo nome por período e quarto.
      */
@@ -74,7 +74,7 @@ public class ReservaService {
         if (nome == null || nome.isBlank()) {
             throw new RegraNegocioException("Informe o nome do hóspede para buscar");
         }
-        return reservas.findByNomeHospedeContainingIgnoreCaseOrderByDataEntradaPrevistaAscIdAsc(nome.strip())
+        return reservas.findByNomeHospedeStartingWithIgnoreCaseOrderByDataEntradaPrevistaAscIdAsc(nome.strip())
             .stream().map(ReservaResponse::de).toList();
     }
 

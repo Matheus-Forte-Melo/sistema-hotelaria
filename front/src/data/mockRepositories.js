@@ -82,9 +82,10 @@ export function criarRepositoriosMock() {
         Object.assign(atual, campos(pedido, quarto))
         return structuredClone(atual)
       },
+      /** Como a API: reservas cujo nome de referência começa com o termo (LIKE 'termo%'). */
       async buscarPorNome(nome) {
-        const termo = nome.trim().toLowerCase()
-        return dados.reservas.filter(r => r.hospede.toLowerCase().includes(termo))
+        const termo = nome.trim().toLocaleLowerCase('pt-BR')
+        return dados.reservas.filter(r => r.hospede.toLocaleLowerCase('pt-BR').startsWith(termo))
           .sort((a, b) => a.entrada.localeCompare(b.entrada) || a.id - b.id)
           .map(r => detalhar(dados, r))
       },

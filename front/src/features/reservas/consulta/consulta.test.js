@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { QueryClient } from '@tanstack/react-query'
-import { consultaBuscaReservas, consultaReserva, mutacaoCancelarReserva } from '../../../data/consultas.js'
+import { consultaPorPrefixo } from '../../../busca/buscaPorPrefixo.js'
+import { consultaReserva, mutacaoCancelarReserva } from '../../../data/consultas.js'
 import { criarRepositoriosMock } from '../../../data/mockRepositories.js'
 import { criarReservasHttp } from '../../../data/reservasHttp.js'
 import { fluxoCancelamento, formatarMoeda, rotuloPeriodo } from './consulta.js'
@@ -16,6 +17,13 @@ test('busca pelo nome devolve as duas reservas de Marina distinguíveis por quar
     ['Marina Costa', '201', '2026-11-28', '2026-11-30'],
   ])
   assert.deepEqual(await reservas.buscarPorNome('Inexistente'), [])
+})
+
+test('a busca do mock usa o início do nome, como o LIKE \'termo%\' da API', async () => {
+  const { reservas } = criarRepositoriosMock()
+
+  assert.deepEqual((await reservas.buscarPorNome('MAR')).map(r => r.hospede), ['Marina Costa', 'Marina Costa'])
+  assert.deepEqual(await reservas.buscarPorNome('costa'), [])
 })
 
 test('detalhes trazem andar, pessoas, diária, diárias e total', async () => {
@@ -69,12 +77,9 @@ test('fluxo de cancelamento só registra o sucesso depois da resposta e guarda a
   assert.equal(fluxoCancelamento(estado, { tipo: 'concluir' }).etapa, 'inativo')
 })
 
-test('busca só é executada com nome preenchido e usa o nome na chave', () => {
+test('a consulta de detalhes só roda com uma reserva escolhida', () => {
   const repositorios = criarRepositoriosMock()
 
-  assert.deepEqual(consultaBuscaReservas(repositorios, ' Ana ').queryKey, ['reservas', 'busca', 'Ana'])
-  assert.equal(consultaBuscaReservas(repositorios, ' Ana ').enabled, true)
-  assert.equal(consultaBuscaReservas(repositorios, '   ').enabled, false)
   assert.deepEqual(consultaReserva(repositorios, 3).queryKey, ['reservas', 'detalhe', 3])
   assert.equal(consultaReserva(repositorios, null).enabled, false)
 })
@@ -83,7 +88,10 @@ test('cancelar invalida as consultas de reservas, disponibilidade e mapa', async
   const cliente = new QueryClient()
   const repositorios = criarRepositoriosMock()
   try {
-    await cliente.fetchQuery(consultaBuscaReservas(repositorios, 'Marina'))
+    await cliente.fetchQuery(consultaPorPrefixo({
+      chave: ['reservas', 'busca'], buscar: termo => repositorios.reservas.buscarPorNome(termo), textoDe: r => r.hospede,
+      termo: 'Marina', queryClient: cliente,
+    }))
     await cliente.fetchQuery({ queryKey: ['mapa', 1, '2026-11-24'], queryFn: async () => ({}) })
     await cliente.fetchQuery({ queryKey: ['disponibilidade'], queryFn: async () => [] })
     const opcoes = mutacaoCancelarReserva(repositorios, cliente)
@@ -91,7 +99,7 @@ test('cancelar invalida as consultas de reservas, disponibilidade e mapa', async
     const cancelada = await opcoes.mutationFn({ reservaId: 1 })
     await opcoes.onSuccess(cancelada)
 
-    for (const chave of [['reservas', 'busca', 'Marina'], ['mapa', 1, '2026-11-24'], ['disponibilidade']]) {
+    for (const chave of [['reservas', 'busca', 'marina'], ['mapa', 1, '2026-11-24'], ['disponibilidade']]) {
       assert.equal(cliente.getQueryState(chave).isInvalidated, true, chave.join('/'))
     }
     assert.equal(cliente.getQueryData(['reservas', 'detalhe', 1]).situacao, 'Cancelada')
@@ -108,12 +116,13 @@ test('repositório HTTP converte a resposta da API e envia o cancelamento', asyn
     valorDiaria: 180, quantidadeDiarias: 2, valorTotal: 360, situacao: 'CANCELADA',
   }
   const fetchFalso = async (url, opcoes = {}) => {
-    chamadas.push([url, opcoes.method ?? 'GET', opcoes.body])
+    chamadas.push([url, opcoes.method ?? 'GET', opcoes.body, opcoes.signal])
     return { ok: true, json: async () => (url.includes('nome=') ? [api] : api) }
   }
   const reservas = criarReservasHttp(fetchFalso)
 
-  const [encontrada] = await reservas.buscarPorNome('Ana Souza')
+  const sinal = new AbortController().signal
+  const [encontrada] = await reservas.buscarPorNome('Ana Souza', { signal: sinal })
   await reservas.cancelar(9, 'Desistiu')
 
   assert.deepEqual(encontrada, {
@@ -121,8 +130,8 @@ test('repositório HTTP converte a resposta da API e envia o cancelamento', asyn
     pessoas: 2, diaria: 180, diarias: 2, total: 360, situacao: 'Cancelada',
   })
   assert.deepEqual(chamadas, [
-    ['/api/reservas?nome=Ana%20Souza', 'GET', undefined],
-    ['/api/reservas/9/cancelamento', 'POST', JSON.stringify({ motivo: 'Desistiu' })],
+    ['/api/reservas?nome=Ana%20Souza', 'GET', undefined, sinal],
+    ['/api/reservas/9/cancelamento', 'POST', JSON.stringify({ motivo: 'Desistiu' }), undefined],
   ])
 })
 

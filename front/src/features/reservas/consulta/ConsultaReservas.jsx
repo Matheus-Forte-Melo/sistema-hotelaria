@@ -1,5 +1,6 @@
 import { useReducer, useState } from 'react'
-import { useBuscaReservas, useCancelarReserva, useReserva } from '../../../contexts/HotelContexts'
+import CampoBuscaPrefixo from '../../../busca/CampoBuscaPrefixo'
+import { useCancelarReserva, useRepositorios, useReserva } from '../../../contexts/HotelContexts'
 import { fluxoCancelamento, formatarMoeda, rotuloPeriodo } from './consulta'
 
 function Situacao({ valor }) {
@@ -52,39 +53,34 @@ function Detalhes({ id, onEditar }) {
   </aside>
 }
 
-/** `nomeInicial` e `reservaInicial` permitem abrir a consulta já buscando um nome e com uma reserva aberta. */
-export default function ConsultaReservas({ onEditar, nomeInicial = '', reservaInicial = null }) {
-  const [nome, setNome] = useState(nomeInicial)
-  const [termo, setTermo] = useState(nomeInicial)
-  const [selecionada, setSelecionada] = useState(reservaInicial)
-  const busca = useBuscaReservas(termo)
+const CHAVE_BUSCA = ['reservas', 'busca']
+const nomeDaReserva = reserva => reserva.hospede
 
-  function buscar(evento) {
-    evento.preventDefault()
-    setTermo(nome)
-    setSelecionada(null)
-  }
+/**
+ * Busca por nome enquanto se digita: lista as reservas cujo nome começa com o texto do campo.
+ * `nomeInicial` e `reservaInicial` permitem abrir a consulta já buscando um nome e com uma reserva aberta.
+ */
+export default function ConsultaReservas({ onEditar, nomeInicial = '', reservaInicial = null }) {
+  const repositorios = useRepositorios()
+  const [selecionada, setSelecionada] = useState(reservaInicial)
+  const buscar = (termo, opcoes) => repositorios.reservas.buscarPorNome(termo, opcoes)
 
   return <section id="reservas" className="feature">
     <h2 className="section-title">Buscar por nome</h2>
-    <form className="campos" onSubmit={buscar} role="search">
-      <label>Nome do hóspede<input type="search" value={nome} onChange={e => setNome(e.target.value)} /></label>
-      <button type="submit" className="primario" disabled={!nome.trim()}>Buscar</button>
-    </form>
-    {busca.erro && <p role="alert">{busca.mensagemErro ?? 'Falha ao buscar as reservas.'}</p>}
-    {busca.carregando && <p role="status">Buscando reservas…</p>}
-    {busca.dados?.length === 0 && <p role="status">Nenhuma reserva encontrada para “{termo.trim()}”.</p>}
-    {busca.dados?.length > 0 && <div className="overflow-x-auto"><table>
-      <thead><tr>{['Hóspede', 'Quarto', 'Período', 'Situação', 'Ações'].map(t => <th key={t}>{t}</th>)}</tr></thead>
-      <tbody>{busca.dados.map(r => <tr key={r.id} aria-selected={r.id === selecionada}
-        className={r.id === selecionada ? 'linha-selecionada' : undefined}>
-        <th scope="row">{r.hospede}</th>
-        <td>{r.quarto}{r.andar != null && <span className="texto-apoio"> · {r.andar}º andar</span>}</td>
-        <td>{rotuloPeriodo(r.entrada, r.saida)}</td>
-        <td><Situacao valor={r.situacao} /></td>
-        <td><button type="button" className="botao-texto" onClick={() => setSelecionada(r.id)}>Detalhes</button></td>
-      </tr>)}</tbody>
-    </table></div>}
+    <CampoBuscaPrefixo chave={CHAVE_BUSCA} buscar={buscar} textoDe={nomeDaReserva} valorInicial={nomeInicial}
+      rotulo="Nome do hóspede" placeholder="Comece a digitar, ex.: Mar" nomes={{ singular: 'reserva', plural: 'reservas' }}>
+      {({ itens }) => <div className="overflow-x-auto"><table>
+        <thead><tr>{['Hóspede', 'Quarto', 'Período', 'Situação', 'Ações'].map(t => <th key={t}>{t}</th>)}</tr></thead>
+        <tbody>{itens.map(r => <tr key={r.id} aria-selected={r.id === selecionada}
+          className={r.id === selecionada ? 'linha-selecionada' : undefined}>
+          <th scope="row">{r.hospede}</th>
+          <td>{r.quarto}{r.andar != null && <span className="texto-apoio"> · {r.andar}º andar</span>}</td>
+          <td>{rotuloPeriodo(r.entrada, r.saida)}</td>
+          <td><Situacao valor={r.situacao} /></td>
+          <td><button type="button" className="botao-texto" onClick={() => setSelecionada(r.id)}>Detalhes</button></td>
+        </tr>)}</tbody>
+      </table></div>}
+    </CampoBuscaPrefixo>
     {selecionada != null && <Detalhes key={selecionada} id={selecionada} onEditar={onEditar} />}
   </section>
 }
