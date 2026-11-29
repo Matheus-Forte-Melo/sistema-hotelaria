@@ -95,3 +95,20 @@ test('por padrão a aplicação usa a API; VITE_FONTE=mock usa os dados de demon
   assert.equal(mock.fonte, 'mock')
   assert.equal(criarRepositorios(undefined).fonte, 'api')
 })
+
+test('a estrutura busca os andares ordenados e os quartos da API', async () => {
+  const { fetchApi, chamadas } = fetchFalso(url => {
+    if (url.startsWith('/api/andares')) {
+      return [{ id: 20, numero: 2 }, { id: 10, numero: 1 }]
+    }
+    return [
+      { id: 9, andarId: 20, andarNumero: 2, identificacao: '201', capacidade: 2, valorDiariaPadrao: 190 },
+      { id: 4, andarId: 10, andarNumero: 1, identificacao: '101', capacidade: 2, valorDiariaPadrao: 180 },
+    ]
+  })
+  const { andares, quartos } = await criarEstruturaHttp(fetchApi).listar()
+  assert.deepEqual(andares, [{ id: 10, numero: 1 }, { id: 20, numero: 2 }])
+  assert.equal(quartos.length, 2)
+  assert.ok(chamadas.some(c => c.url === '/api/andares'))
+  assert.ok(chamadas.some(c => c.url === '/api/quartos'))
+})

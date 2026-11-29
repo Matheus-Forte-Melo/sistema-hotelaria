@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useEstrutura, useRepositorios } from './contexts/HotelContexts'
 import MapaTemporal from './features/mapa/MapaTemporal'
 import QuartosDisponibilidade from './features/quartos/QuartosDisponibilidade'
@@ -7,6 +7,7 @@ import SecaoFormularioReserva from './features/reservas/formulario/SecaoFormular
 import HealthCheck from './HealthCheck'
 import BarraSuperior from './layout/BarraSuperior'
 import { hrefPara, lerRota } from './navegacao'
+import { useCadastrarAndar } from './features/andares/hooks'
 
 const TITULOS = { mapa: 'Mapa', reservas: 'Reservas', nova: 'Nova reserva', cadastros: 'Cadastros' }
 
@@ -23,11 +24,51 @@ function Cabecalho({ titulo, children }) {
 }
 
 function Andares() {
-  const { dados } = useEstrutura()
+  const { dados, carregando, erro } = useEstrutura()
+  const cadastro = useCadastrarAndar()
+  const [numero, setNumero] = useState('')
+  const [aviso, setAviso] = useState(null)
+
+  const andaresOrdenados = [...(dados?.andares ?? [])].sort((a, b) => Number(a.numero) - Number(b.numero))
+
+  function submeter(evento) {
+    evento.preventDefault()
+    const trimmed = String(numero).trim()
+    const parsed = Number(trimmed)
+    if (trimmed === '' || !Number.isInteger(parsed)) {
+      setAviso({ erro: true, texto: 'Informe o número do andar.' })
+      return
+    }
+    setAviso(null)
+    cadastro.mutate(parsed, {
+      onSuccess: criado => {
+        setNumero('')
+        setAviso({ erro: false, texto: `${criado.numero}º andar cadastrado.` })
+      },
+      onError: e => {
+        setAviso({ erro: true, texto: e.message })
+      },
+    })
+  }
+
   return <section className="feature" aria-labelledby="andares-titulo">
     <h2 id="andares-titulo" className="section-title">Andares</h2>
-    <p className="texto-apoio">O cadastro de andares chega com as issues #1 e #6. Até lá, a lista vem dos andares que já têm quartos:</p>
-    <ul className="floor-list">{dados?.andares.map(andar => <li key={andar.id}>{andar.numero}º andar</li>)}</ul>
+    <form className="campos" onSubmit={submeter} noValidate>
+      <label>Número do andar
+        <input type="number" step="1" value={numero} onChange={e => setNumero(e.target.value)} />
+      </label>
+      <button type="submit" className="primario" disabled={cadastro.isPending}>
+        {cadastro.isPending ? 'Cadastrando…' : 'Cadastrar andar'}
+      </button>
+    </form>
+    {aviso && <p role={aviso.erro ? 'alert' : 'status'} className={aviso.erro ? 'aviso aviso-erro' : 'sucesso'}>
+      {aviso.texto}
+    </p>}
+    {erro && <p role="alert" className="aviso aviso-erro">Não foi possível carregar os andares.</p>}
+    {carregando && !dados && <p role="status" className="texto-apoio">Carregando andares…</p>}
+    <ul className="floor-list">
+      {andaresOrdenados.map(andar => <li key={andar.id}>{andar.numero}º andar</li>)}
+    </ul>
   </section>
 }
 
