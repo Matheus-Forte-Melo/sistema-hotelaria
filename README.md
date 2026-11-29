@@ -2,7 +2,7 @@
 
 O Pernoite é um projeto acadêmico para a recepção de pequenos hotéis e pousadas. A entrega prevista reúne cadastro de andares e quartos, consulta de disponibilidade, criação, edição e cancelamento de reservas e um mapa temporal. Ao escolher um andar e uma data, a recepção poderá ver quais quartos estão reservados naquela noite.
 
-O monorepo reúne a API Spring Boot em `back/` e a aplicação React com Vite, Tailwind CSS e TanStack Query em `front/`. A home já apresenta o layout das cinco funcionalidades com dados de demonstração. O healthcheck faz uma chamada real ao Spring. As operações de negócio estão planejadas na [divisão de atividades de backend e frontend](entrega/divisao-de-atividades.md), conforme o [escopo revisado](entrega/redefinicao-de-escopo.md).
+O monorepo reúne a API Spring Boot em `back/` e a aplicação React com Vite, Tailwind CSS e TanStack Query em `front/`. A aplicação abre no mapa temporal com o fluxo do dia (quem chega, quem pernoita e quem sai), usando dados de demonstração. A barra superior leva às reservas, à nova reserva e aos cadastros. O healthcheck, em **Cadastros**, faz uma chamada real ao Spring. As operações de negócio estão planejadas na [divisão de atividades de backend e frontend](entrega/divisao-de-atividades.md), conforme o [escopo revisado](entrega/redefinicao-de-escopo.md).
 
 Consulte o [guia de commits, PRs e testes](docs/contribuicao.md) antes de contribuir.
 
@@ -23,13 +23,25 @@ npm ci
 npm run dev
 ```
 
-Abra a URL impressa pelo Vite. A home exibe dados de demonstração e verifica a conexão ao abrir. O botão **Verificar conexão** repete a chamada a `/api/health`. O proxy de desenvolvimento encaminha `/api` ao Spring em `http://127.0.0.1:8080`. Para outra porta, defina `BACKEND_URL` em `front/.env.local` e reinicie o Vite. Em hospedagem estática, configure o servidor para encaminhar `/api` ao backend.
+Abra a URL impressa pelo Vite. O mapa exibe dados de demonstração. Em **Cadastros**, a aplicação verifica a conexão ao abrir, e o botão **Verificar conexão** repete a chamada a `/api/health`. O proxy de desenvolvimento encaminha `/api` ao Spring em `http://127.0.0.1:8080`. Para outra porta, defina `BACKEND_URL` em `front/.env.local` e reinicie o Vite. Em hospedagem estática, configure o servidor para encaminhar `/api` ao backend.
 
 ## Fontes de dados do frontend
 
-As consultas usam TanStack Query. Os componentes leem `useEstrutura()` e `useReservas()`. O [provider](front/src/contexts/HotelContexts.jsx) recebe dois repositórios com métodos assíncronos. `estrutura.listar()` retorna `{ andares, quartos }` e `reservas.listar()` retorna uma lista. Os campos e vínculos estão no [repositório de demonstração](front/src/data/mockRepositories.js).
+Por padrão, o frontend usa a API do Spring. Suba o backend, com ou sem o perfil `dev`: o seed recria um hotel fictício a cada start (veja abaixo). Para trabalhar sem backend, crie `front/.env.local` com `VITE_FONTE=mock`. A barra superior mostra **Dados de demonstração** nesse modo.
 
-Quando uma API de negócio estiver pronta, implemente o método correspondente com HTTP e passe esse repositório ao provider em [main.jsx](front/src/main.jsx). Cada fonte pode ser substituída individualmente. Atualize o rótulo de demonstração da home conforme as fontes integradas. O healthcheck já consulta o Spring mesmo com os dados de negócio simulados.
+As consultas usam TanStack Query, e o [provider](front/src/contexts/HotelContexts.jsx) recebe os repositórios montados em [repositorios.js](front/src/data/repositorios.js):
+
+| Repositório | API | Observação |
+|---|---|---|
+| `estrutura.listar()` | `GET /api/quartos` | Os andares são derivados dos quartos até existir `GET /api/andares` (issue #1). Andar sem quarto não aparece. |
+| `quartos` | `GET/POST /api/quartos`, `GET /api/quartos/disponiveis` | `ignorarReserva` desconsidera a reserva em edição. |
+| `reservas.criar` / `editar` | `POST /api/reservas`, `PUT /api/reservas/{id}` | |
+| `reservas.buscarPorNome` / `detalhar` / `cancelar` | `GET /api/reservas?nome=`, `GET /api/reservas/{id}`, `POST /api/reservas/{id}/cancelamento` | A busca usa o início do nome. |
+| `reservas.listarPeriodo` | `GET /api/mapa/reservas?inicio=&fim=&andarId=` | Reservas confirmadas ou em andamento que ocupam alguma noite de `[inicio, fim)`. Alimenta a grade e o fluxo do dia. |
+
+O backend também expõe `GET /api/mapa?andarId=&data=` (issue #5): os quartos do andar na noite consultada, com situação, reserva vigente, total de reservados, chegadas e saídas.
+
+As páginas são escolhidas pelo hash da URL (`#mapa?noite=…&andar=…&reserva=…`, `#reservas?nome=Ana`, `#nova?reserva=7`, `#cadastros`), definido em [navegacao.js](front/src/navegacao.js).
 
 Dentro de `front/`, execute `npm test` para rodar os testes unitários e `npm run build` para gerar a versão de produção em `dist/`. Os comandos Maven abaixo devem ser executados em `back/`.
 
@@ -101,11 +113,11 @@ Resposta esperada: HTTP `200`, com os campos abaixo, cuja ordem pode variar:
 }
 ```
 
-O healthcheck confirma que a API responde; não verifica consultas ao banco. A raiz `/` não contém frontend. A segurança libera `/api/health` (e `/h2-console` no perfil `dev`) e exige autenticação nas demais rotas; login por e-mail e perfis de usuário ainda não estão implementados.
+O healthcheck confirma que a API responde; não verifica consultas ao banco. A raiz `/` não contém frontend. A segurança libera toda a API (`/api/**`) e, no perfil `dev`, o `/h2-console`; as demais rotas exigem autenticação. Login por e-mail e perfis de usuário ainda não estão implementados.
 
 ## Banco, terminal e testes
 
-`application-dev.properties` configura `jdbc:h2:mem:hotelaria` e `ddl-auto=create-drop`. O Hibernate gera as tabelas a partir das entidades ao iniciar, e a classe `DadosIniciaisDev` carrega dados fictícios de demonstração. Para consultar as tabelas, abra `http://localhost:8080/h2-console` com JDBC URL `jdbc:h2:mem:hotelaria`, usuário `sa` e senha vazia. O console só fica disponível no perfil `dev`. Os dados desaparecem ao encerrar a aplicação; essa configuração não atende à preservação de histórico da versão final.
+`application-dev.properties` configura `jdbc:h2:mem:hotelaria` e `ddl-auto=create-drop`. O Hibernate gera as tabelas a partir das entidades ao iniciar, e a classe `DadosIniciaisDev` recria os dados fictícios de demonstração. Para consultar as tabelas, abra `http://localhost:8080/h2-console` com JDBC URL `jdbc:h2:mem:hotelaria`, usuário `sa` e senha vazia. O console só fica disponível no perfil `dev`. Os dados desaparecem ao encerrar a aplicação; essa configuração não atende à preservação de histórico da versão final.
 
 Com JDK 21 e Maven instalado:
 
@@ -123,7 +135,9 @@ O Maven Wrapper está incompleto no repositório. Para os comandos acima, use o 
 
 ## Dados da Etapa 1 no H2 e conexão pelo DBeaver
 
-Inicie a aplicação com o perfil Spring `dev` (`--spring.profiles.active=dev` na IDE). Os exemplos no H2 exercitam o modelo original da Etapa 1. A home usa os mocks de `front/`. A classe `DadosIniciaisDev` carrega automaticamente 2 funcionários, 2 blocos, 3 andares, 8 quartos, 5 hóspedes, 4 reservas e 1 indisponibilidade. Há exemplos de estadia finalizada, em andamento, reserva futura e cancelada, com datas relativas ao dia atual.
+Inicie a aplicação; o perfil `dev` (`--spring.profiles.active=dev` na IDE) acrescenta o console e a porta TCP do H2. A cada start, em qualquer perfil, a classe `DadosIniciaisDev` apaga os dados e recria um hotel fictício com 1 bloco, 3 andares, 10 quartos e 14 reservas, com datas relativas ao dia atual. Há hóspedes chegando, pernoitando e saindo hoje, uma troca de hóspede no dia da saída, duas reservas de "Marina Costa", uma estadia finalizada e uma reserva cancelada. Para iniciar com o banco vazio, use `app.seed.enabled=false`. Os testes já desligam o seed em `back/src/test/resources/application.properties`.
+
+Por ser um projeto acadêmico sem tela de login, a API (`/api/**`) fica liberada sem autenticação e sem token CSRF em qualquer perfil. Antes de expor o sistema fora da sala de aula, é preciso trocar isso por autenticação de verdade.
 
 No DBeaver, crie uma conexão **H2**, selecione a configuração por URL e informe:
 

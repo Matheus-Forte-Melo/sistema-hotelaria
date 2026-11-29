@@ -10,7 +10,7 @@ export function consultaQuartos(repositories, andarId) {
 /** Só consulta depois que a recepção pede uma busca válida (`filtro` diferente de null). */
 export function consultaDisponibilidade(repositories, filtro) {
   return queryOptions({
-    queryKey: ['disponibilidade', filtro?.entrada, filtro?.saida, filtro?.pessoas],
+    queryKey: ['disponibilidade', filtro?.entrada, filtro?.saida, filtro?.pessoas, filtro?.ignorarReserva ?? null],
     queryFn: () => repositories.quartos.buscarDisponiveis(filtro),
     enabled: filtro != null,
   })

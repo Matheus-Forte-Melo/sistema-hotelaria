@@ -92,6 +92,15 @@ class DisponibilidadeServiceTest {
     }
 
     @Test
+    void naEdicaoAPropriaReservaNaoTiraOQuartoDaBusca() {
+        Reserva ana = reservas.save(new Reserva(q102, "Ana", DIA_10, DIA_12, 2, new BigDecimal("300.00")));
+        reservas.save(new Reserva(q101, "Bruno", DIA_10, DIA_12, 2, new BigDecimal("150.00")));
+
+        assertThat(identificacoes(service.buscar(DIA_11, DIA_13, 2, ana.getId()))).containsExactly("102");
+        assertThat(service.buscar(DIA_11, DIA_13, 2, null)).as("sem reserva a ignorar, nada muda").isEmpty();
+    }
+
+    @Test
     void quartoVoltaParaEntradaNoDiaDaSaidaDaReservaAnterior() {
         reservas.save(new Reserva(q102, "Ana", DIA_10, DIA_12, 2, new BigDecimal("300.00")));
 

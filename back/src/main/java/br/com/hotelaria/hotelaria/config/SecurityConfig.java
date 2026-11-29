@@ -23,6 +23,20 @@ public class SecurityConfig {
             .build();
     }
 
+    /**
+     * Projeto acadêmico sem tela de login: a API fica liberada em qualquer perfil, sem autenticação nem token CSRF.
+     * Antes de expor o sistema fora da sala de aula, troque por autenticação de verdade.
+     */
+    @Bean
+    @Order(2)
+    public SecurityFilterChain apiFilterChain(HttpSecurity http) throws Exception {
+        return http
+            .securityMatcher("/api/**")
+            .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+            .csrf(csrf -> csrf.disable())
+            .build();
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
