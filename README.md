@@ -2,7 +2,7 @@
 
 O Pernoite é um projeto acadêmico para a recepção de pequenos hotéis e pousadas. A entrega prevista reúne cadastro de andares e quartos, consulta de disponibilidade, criação, edição e cancelamento de reservas e um mapa temporal. Ao escolher um andar e uma data, a recepção poderá ver quais quartos estão reservados naquela noite.
 
-O monorepo reúne a API Spring Boot em `back/` e a aplicação React com Vite, Tailwind CSS e TanStack Query em `front/`. A aplicação abre no mapa temporal com o fluxo do dia (quem chega, quem pernoita e quem sai), usando dados de demonstração. A barra superior leva às reservas, à nova reserva e aos cadastros. O healthcheck, em **Cadastros**, faz uma chamada real ao Spring. As operações de negócio estão planejadas na [divisão de atividades de backend e frontend](entrega/divisao-de-atividades.md), conforme o [escopo revisado](entrega/redefinicao-de-escopo.md).
+O monorepo reúne a API Spring Boot em `back/` e a aplicação React com Vite, Tailwind CSS e TanStack Query em `front/`. A aplicação abre no mapa temporal com o fluxo do dia (quem chega, quem pernoita e quem sai) e consome a API por HTTP com JSON. A barra superior leva às reservas, à nova reserva e aos cadastros. A API está documentada no Swagger, em `/swagger-ui.html`. As funcionalidades seguem a [divisão de atividades de backend e frontend](entrega/divisao-de-atividades.md) e o [escopo revisado](entrega/redefinicao-de-escopo.md). A conferência contra o enunciado da entrega final está em [requisitos da entrega final](entrega/requisitos-entrega-final.md).
 
 Consulte o [guia de commits, PRs e testes](docs/contribuicao.md) antes de contribuir.
 
@@ -23,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-Abra a URL impressa pelo Vite. O mapa exibe dados de demonstração. Em **Cadastros**, a aplicação verifica a conexão ao abrir, e o botão **Verificar conexão** repete a chamada a `/api/health`. O proxy de desenvolvimento encaminha `/api` ao Spring em `http://127.0.0.1:8080`. Para outra porta, defina `BACKEND_URL` em `front/.env.local` e reinicie o Vite. Em hospedagem estática, configure o servidor para encaminhar `/api` ao backend.
+Abra a URL impressa pelo Vite. O mapa exibe as reservas do seed de demonstração, lidas da API. Em **Cadastros**, a aplicação verifica a conexão ao abrir, e o botão **Verificar conexão** repete a chamada a `/api/health`. O proxy de desenvolvimento encaminha `/api` ao Spring em `http://127.0.0.1:8080`. Para outra porta, defina `BACKEND_URL` em `front/.env.local` e reinicie o Vite. Em hospedagem estática, configure o servidor para encaminhar `/api` ao backend.
 
 ## Fontes de dados do frontend
 
@@ -34,12 +34,18 @@ As consultas usam TanStack Query, e o [provider](front/src/contexts/HotelContext
 | Repositório | API | Observação |
 |---|---|---|
 | `estrutura.listar()` | `GET /api/quartos` | Os andares são derivados dos quartos até existir `GET /api/andares` (issue #1). Andar sem quarto não aparece. |
-| `quartos` | `GET/POST /api/quartos`, `GET /api/quartos/disponiveis` | `ignorarReserva` desconsidera a reserva em edição. |
+| `quartos` | `GET/POST /api/quartos`, `PUT/DELETE /api/quartos/{id}`, `GET /api/quartos/disponiveis` | CRUD na tela **Cadastros**. `ignorarReserva` desconsidera a reserva em edição. |
 | `reservas.criar` / `editar` | `POST /api/reservas`, `PUT /api/reservas/{id}` | |
 | `reservas.buscarPorNome` / `detalhar` / `cancelar` | `GET /api/reservas?nome=`, `GET /api/reservas/{id}`, `POST /api/reservas/{id}/cancelamento` | A busca usa o início do nome. |
 | `reservas.listarPeriodo` | `GET /api/mapa/reservas?inicio=&fim=&andarId=` | Reservas confirmadas ou em andamento que ocupam alguma noite de `[inicio, fim)`. Alimenta a grade e o fluxo do dia. |
 
 O backend também expõe `GET /api/mapa?andarId=&data=` (issue #5): os quartos do andar na noite consultada, com situação, reserva vigente, total de reservados, chegadas e saídas.
+
+## Documentação da API (Swagger)
+
+Com o backend rodando, abra `http://localhost:8080/swagger-ui.html`. A página lista os endpoints por recurso (Quartos, Reservas, Mapa temporal e Saúde), com verbos, parâmetros, modelos de dados e respostas de erro, e permite testá-los pelo botão **Try it out**. O contrato OpenAPI em JSON fica em `http://localhost:8080/v3/api-docs`. As duas rotas não exigem login.
+
+O CRUD completo exigido na entrega é o de quartos: `POST /api/quartos`, `GET /api/quartos`, `GET /api/quartos/{id}`, `PUT /api/quartos/{id}` e `DELETE /api/quartos/{id}`. Um quarto com reservas, mesmo canceladas, não pode ser excluído, porque as reservas continuam consultáveis.
 
 As páginas são escolhidas pelo hash da URL (`#mapa?noite=…&andar=…&reserva=…`, `#reservas?nome=Ana`, `#nova?reserva=7`, `#cadastros`), definido em [navegacao.js](front/src/navegacao.js).
 
@@ -47,7 +53,7 @@ Dentro de `front/`, execute `npm test` para rodar os testes unitários e `npm ru
 
 ## Estado atual
 
-A camada de persistência da Etapa 1 está implementada: nove entidades JPA com relacionamentos, repositórios `JpaRepository` e testes de integração no H2. O diagrama de classes UML e o dicionário de dados estão no [documento técnico](docs/documentacao-tecnica.md#3-arquitetura-e-modelagem-de-dados). Serviços e endpoints de negócio ainda não existem. O [modelo UML revisado](docs/uml/README.md) descreve o domínio previsto para a entrega atual.
+A camada de persistência da Etapa 1 está implementada: entidades JPA com relacionamentos, repositórios `JpaRepository` e testes de integração no H2. O diagrama de classes UML e o dicionário de dados estão no [documento técnico](docs/documentacao-tecnica.md#3-arquitetura-e-modelagem-de-dados). A API já atende quartos, disponibilidade, reservas e mapa temporal; o cadastro de andares está em andamento nas issues #1 e #6. O [modelo UML revisado](docs/uml/README.md) descreve o domínio da entrega atual.
 
 ## Identificação da equipe
 
@@ -113,7 +119,7 @@ Resposta esperada: HTTP `200`, com os campos abaixo, cuja ordem pode variar:
 }
 ```
 
-O healthcheck confirma que a API responde; não verifica consultas ao banco. A raiz `/` não contém frontend. A segurança libera toda a API (`/api/**`) e, no perfil `dev`, o `/h2-console`; as demais rotas exigem autenticação. Login por e-mail e perfis de usuário ainda não estão implementados.
+O healthcheck confirma que a API responde; não verifica consultas ao banco. A raiz `/` não contém frontend. A segurança libera toda a API (`/api/**`), o Swagger e, no perfil `dev`, o `/h2-console`; as demais rotas exigem autenticação. Login por e-mail e perfis de usuário ainda não estão implementados.
 
 ## Banco, terminal e testes
 
@@ -131,7 +137,7 @@ Para executar os testes existentes:
 mvn test
 ```
 
-O Maven Wrapper está incompleto no repositório. Para os comandos acima, use o Maven instalado no sistema ou o integrado à IDE.
+Sem Maven instalado, use o Maven Wrapper: `./mvnw` no Git Bash, Linux e macOS, ou `mvnw.cmd` no Windows.
 
 ## Dados da Etapa 1 no H2 e conexão pelo DBeaver
 
@@ -167,6 +173,7 @@ O banco é temporário: os dados são recriados a cada reinicialização. Os fun
 | Documento | Conteúdo |
 |---|---|
 | [Documentação técnica](docs/documentacao-tecnica.md) | Sumário da Etapa 1 e pendências de modelagem |
+| [Requisitos da entrega final](entrega/requisitos-entrega-final.md) | Conferência do projeto contra o enunciado: Swagger, telas, CRUD e formato de submissão |
 | [Escopo revisado](entrega/redefinicao-de-escopo.md) | Funcionalidades, limites e critérios de aceite da entrega atual |
 | [Requisitos revisados](docs/requisitos.md) | Regras e critérios de aceite da entrega atual, com referências às issues |
 | [UML revisado](docs/uml/README.md) | Modelo de classes, casos de uso e sequência da consulta temporal |
