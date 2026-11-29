@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { QueryClient } from '@tanstack/react-query'
-import { consultaDisponibilidade, consultaQuartos, mutacaoCadastrarQuarto } from './consultas.js'
+import { consultaDisponibilidade, consultaQuartos, mutacaoCadastrarQuarto, mutacaoEditarQuarto, mutacaoExcluirQuarto } from './consultas.js'
 import { criarQuartosHttp } from './quartosHttp.js'
 import { criarQuartosMock } from './quartosMock.js'
 import { formatarMoeda, validarBusca, validarQuarto } from './quartos.js'
@@ -143,4 +143,82 @@ test('repositório HTTP converte os campos da API e repassa a mensagem das recus
 
   await assert.rejects(quartos.buscarDisponiveis({ entrada: '2026-11-13', saida: '2026-11-11', pessoas: 3 }),
     { message: 'A data de saída deve ser posterior à data de entrada' })
+})
+
+// Editar e excluir: CRUD completo exigido na entrega final.
+const futura = { id: 20, quartoId: 2, hospede: 'Bia', entrada: '2099-03-10', saida: '2099-03-12', pessoas: 3, situacao: 'Vigente' }
+
+test('editar altera andar, identificação, capacidade e diária do quarto', async () => {
+  const quartos = cenario()
+
+  const editado = await quartos.editar(1, { andarId: 2, numero: ' 201 ', capacidade: 3, diaria: 250 })
+
+  assert.deepEqual(editado, { id: 1, andarId: 2, andar: 2, numero: '201', capacidade: 3, diaria: 250 })
+  assert.deepEqual(numeros(await quartos.listar(1)), ['102'])
+  assert.deepEqual(numeros(await quartos.listar(2)), ['201'])
+})
+
+test('editar aceita a própria identificação e recusa a de outro quarto', async () => {
+  const quartos = cenario()
+
+  assert.equal((await quartos.editar(1, { andarId: 1, numero: '101', capacidade: 2, diaria: 190 })).diaria, 190)
+  await assert.rejects(quartos.editar(1, { andarId: 1, numero: '102', capacidade: 2, diaria: 180 }),
+    { message: 'Já existe um quarto com a identificação 102' })
+  await assert.rejects(quartos.editar(99, { andarId: 1, numero: '199', capacidade: 2, diaria: 180 }),
+    { message: 'Quarto 99 não encontrado' })
+})
+
+test('editar recusa capacidade abaixo do grupo de uma reserva ativa que ainda não terminou', async () => {
+  const quartos = cenario([futura, { ...futura, id: 21, pessoas: 4, situacao: 'Cancelada' },
+    { ...futura, id: 22, pessoas: 4, entrada: '2020-01-10', saida: '2020-01-12' }])
+
+  await assert.rejects(quartos.editar(2, { andarId: 1, numero: '102', capacidade: 2, diaria: 300 }),
+    { message: 'O quarto tem reserva ativa para 3 pessoas. A capacidade deve ser pelo menos 3' })
+  assert.equal((await quartos.editar(2, { andarId: 1, numero: '102', capacidade: 3, diaria: 300 })).capacidade, 3)
+})
+
+test('excluir remove o quarto sem reservas e recusa o que tem reservas, mesmo canceladas', async () => {
+  const quartos = cenario([{ ...futura, situacao: 'Cancelada' }])
+
+  await quartos.excluir(1)
+  assert.deepEqual(numeros(await quartos.listar()), ['102'])
+  await assert.rejects(quartos.excluir(2), { message: 'O quarto 102 tem reservas registradas e não pode ser excluído' })
+  await assert.rejects(quartos.excluir(1), { message: 'Quarto 1 não encontrado' })
+})
+
+test('editar ou excluir um quarto invalida também reservas, que mostram o número do quarto', async () => {
+  for (const [criarMutacao, argumento] of [
+    [mutacaoEditarQuarto, { id: 1, andarId: 1, numero: '101', capacidade: 2, diaria: 200 }],
+    [mutacaoExcluirQuarto, 1],
+  ]) {
+    const invalidadas = []
+    const cliente = { invalidateQueries: ({ queryKey }) => { invalidadas.push(queryKey[0]); return Promise.resolve() } }
+    const mutacao = criarMutacao({ quartos: cenario() }, cliente)
+
+    await mutacao.onSuccess(await mutacao.mutationFn(argumento))
+
+    assert.deepEqual(invalidadas.sort(), ['disponibilidade', 'estrutura', 'mapa', 'quartos', 'reservas'])
+  }
+})
+
+test('repositório HTTP edita com PUT e exclui com DELETE, repassando as recusas', async () => {
+  const chamadas = []
+  const daApi = { id: 2, andarId: 1, andarNumero: 1, identificacao: '102B', capacidade: 3, valorDiariaPadrao: 310.5 }
+  const respostas = [
+    { ok: true, status: 200, json: async () => daApi },
+    { ok: true, status: 204, json: async () => { throw new SyntaxError('sem corpo') } },
+    { ok: false, status: 422, json: async () => ({ mensagem: 'O quarto 101 tem reservas registradas e não pode ser excluído' }) },
+  ]
+  const quartos = criarQuartosHttp(async (url, opcoes) => { chamadas.push([url, opcoes]); return respostas.shift() })
+
+  assert.deepEqual(await quartos.editar(2, { andarId: '1', numero: ' 102B ', capacidade: '3', diaria: '310.5' }),
+    { id: 2, andarId: 1, andar: 1, numero: '102B', capacidade: 3, diaria: 310.5 })
+  assert.equal(chamadas[0][0], '/api/quartos/2')
+  assert.equal(chamadas[0][1].method, 'PUT')
+  assert.deepEqual(JSON.parse(chamadas[0][1].body), { andarId: 1, identificacao: '102B', capacidade: 3, valorDiariaPadrao: 310.5 })
+
+  assert.equal(await quartos.excluir(2), undefined)
+  assert.deepEqual([chamadas[1][0], chamadas[1][1].method], ['/api/quartos/2', 'DELETE'])
+
+  await assert.rejects(quartos.excluir(1), { message: 'O quarto 101 tem reservas registradas e não pode ser excluído' })
 })

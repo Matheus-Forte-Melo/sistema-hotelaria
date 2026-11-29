@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRepositorios } from '../../contexts/HotelContexts'
-import { consultaDisponibilidade, consultaQuartos, mutacaoCadastrarQuarto } from './consultas'
+import { consultaDisponibilidade, consultaQuartos, mutacaoCadastrarQuarto, mutacaoEditarQuarto, mutacaoExcluirQuarto } from './consultas'
 
 // Consultas desativadas não contam como carregando.
 function useConsulta(opcoes) {
@@ -19,4 +19,12 @@ export function useDisponibilidade(filtro) {
 
 export function useCadastrarQuarto() {
   return useMutation(mutacaoCadastrarQuarto(useRepositorios(), useQueryClient()))
+}
+
+export function useEditarQuarto() {
+  return useMutation(mutacaoEditarQuarto(useRepositorios(), useQueryClient()))
+}
+
+export function useExcluirQuarto() {
+  return useMutation(mutacaoExcluirQuarto(useRepositorios(), useQueryClient()))
 }
