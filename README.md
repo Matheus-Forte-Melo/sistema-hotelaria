@@ -141,7 +141,7 @@ Sem Maven instalado, use o Maven Wrapper: `./mvnw` no Git Bash, Linux e macOS, o
 
 ## Dados da Etapa 1 no H2 e conexão pelo DBeaver
 
-Inicie a aplicação; o perfil `dev` (`--spring.profiles.active=dev` na IDE) acrescenta o console e a porta TCP do H2. A cada start, em qualquer perfil, a classe `DadosIniciaisDev` apaga os dados e recria um hotel fictício com 1 bloco, 3 andares, 10 quartos e 14 reservas, com datas relativas ao dia atual. Há hóspedes chegando, pernoitando e saindo hoje, uma troca de hóspede no dia da saída, duas reservas de "Marina Costa", uma estadia finalizada e uma reserva cancelada. Para iniciar com o banco vazio, use `app.seed.enabled=false`. Os testes já desligam o seed em `back/src/test/resources/application.properties`.
+Inicie a aplicação; o perfil `dev` (`--spring.profiles.active=dev` na IDE) acrescenta o console e a porta TCP do H2. A cada start, em qualquer perfil, a classe `DadosIniciaisDev` apaga os dados e recria um hotel fictício com 1 bloco, 3 andares, 10 quartos e 14 reservas, com datas relativas ao dia atual. Há hóspedes chegando, pernoitando e saindo hoje, uma troca de hóspede no dia da saída, duas reservas de "Marina Costa" e uma reserva cancelada. Todas as demais são confirmadas e podem ser editadas, porque check-in e check-out ficam fora do escopo. Para iniciar com o banco vazio, use `app.seed.enabled=false`. Os testes já desligam o seed em `back/src/test/resources/application.properties`.
 
 Por ser um projeto acadêmico sem tela de login, a API (`/api/**`) fica liberada sem autenticação e sem token CSRF em qualquer perfil. Antes de expor o sistema fora da sala de aula, é preciso trocar isso por autenticação de verdade.
 

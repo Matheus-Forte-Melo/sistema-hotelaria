@@ -70,8 +70,19 @@ class DadosIniciaisDevTest {
         assertThat(ativas()).filteredOn(r -> r.getDataEntradaPrevista().equals(HOJE)).hasSizeGreaterThanOrEqualTo(2);
         assertThat(ativas()).filteredOn(r -> r.getDataSaidaPrevista().equals(HOJE)).hasSizeGreaterThanOrEqualTo(2);
         assertThat(reservas.findAll()).extracting(Reserva::getSituacao)
-            .contains(SituacaoReserva.CONFIRMADA, SituacaoReserva.EM_ANDAMENTO, SituacaoReserva.FINALIZADA,
-                SituacaoReserva.CANCELADA);
+            .as("check-in e check-out ficam fora do escopo: só confirmadas e uma cancelada")
+            .containsOnly(SituacaoReserva.CONFIRMADA, SituacaoReserva.CANCELADA)
+            .filteredOn(situacao -> situacao == SituacaoReserva.CANCELADA).hasSize(1);
+    }
+
+    @Test
+    void todaReservaNaoCanceladaPodeSerEditada() {
+        seed.popular(HOJE);
+
+        for (Reserva reserva : ativas()) {
+            reserva.alterar(reserva.getQuarto(), reserva.getNomeHospede(), reserva.getDataEntradaPrevista(),
+                reserva.getDataSaidaPrevista(), reserva.getQuantidadePessoas(), reserva.getValorDiaria());
+        }
     }
 
     @Test

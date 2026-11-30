@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.hotelaria.hotelaria.model.Andar;
 import br.com.hotelaria.hotelaria.model.Bloco;
 import br.com.hotelaria.hotelaria.model.Funcionario;
-import br.com.hotelaria.hotelaria.model.Hospede;
 import br.com.hotelaria.hotelaria.model.Indisponibilidade;
 import br.com.hotelaria.hotelaria.model.Perfil;
 import br.com.hotelaria.hotelaria.model.Quarto;
@@ -104,24 +103,16 @@ public class DadosIniciaisDev implements CommandLineRunner {
         Quarto q301 = quarto(terceiro, "301", "Luxo", 2, "450.00", abertura);
         Quarto q302 = quarto(terceiro, "302", "Luxo", 3, "480.00", abertura);
 
-        // Nomes fictícios; só o necessário para o check-in (nome e nascimento), sem documentos.
-        LocalDate adulto = hoje.minusYears(35);
+        // Check-in e check-out ficam fora do escopo: todas as reservas são confirmadas, e por isso editáveis.
+        // Estadia no passado, para o mapa ter histórico ao voltar as noites
+        reserva(q101, "John Smith", hoje.minusDays(10), hoje.minusDays(7), 1, "170.00", recepcao);
 
-        // Estadia finalizada no passado
-        hospedado(reserva(q101, "John Smith", hoje.minusDays(10), hoje.minusDays(7), 1, "170.00", recepcao),
-            hospede("John Smith", adulto)).fazerCheckOut(momento(hoje.minusDays(7), 11));
-
-        // Hospedados agora (em andamento); Paula e Lucas saem hoje
-        hospedado(reserva(q101, "Marina Costa", hoje.minusDays(2), hoje.plusDays(1), 2, "180.00", recepcao),
-            hospede("Marina Costa", adulto), hospede("Pedro Costa", adulto));
-        hospedado(reserva(q103, "Ana Souza", hoje.minusDays(1), hoje.plusDays(3), 3, "320.00", recepcao),
-            hospede("Ana Souza", adulto), hospede("Bruno Souza", adulto), hospede("Lia Souza", hoje.minusYears(8)));
-        hospedado(reserva(q104, "Paula Reis", hoje.minusDays(2), hoje, 1, "180.00", recepcao),
-            hospede("Paula Reis", adulto));
-        hospedado(reserva(q202, "Lucas Prado", hoje.minusDays(3), hoje, 2, "250.00", recepcao),
-            hospede("Lucas Prado", adulto), hospede("Júlia Prado", adulto));
-        hospedado(reserva(q204, "Tiago Nunes", hoje.minusDays(1), hoje.plusDays(2), 1, "190.00", recepcao),
-            hospede("Tiago Nunes", adulto));
+        // Já hospedados; Paula e Lucas saem hoje
+        reserva(q101, "Marina Costa", hoje.minusDays(2), hoje.plusDays(1), 2, "180.00", recepcao);
+        reserva(q103, "Ana Souza", hoje.minusDays(1), hoje.plusDays(3), 3, "320.00", recepcao);
+        reserva(q104, "Paula Reis", hoje.minusDays(2), hoje, 1, "180.00", recepcao);
+        reserva(q202, "Lucas Prado", hoje.minusDays(3), hoje, 2, "250.00", recepcao);
+        reserva(q204, "Tiago Nunes", hoje.minusDays(1), hoje.plusDays(2), 1, "190.00", recepcao);
 
         // Chegam hoje; Sofia entra no 104 no dia em que Paula sai
         reserva(q102, "Rafael Lima", hoje, hoje.plusDays(3), 3, "220.00", recepcao);
@@ -132,8 +123,7 @@ public class DadosIniciaisDev implements CommandLineRunner {
         reserva(q302, "Helena Duarte", hoje.plusDays(1), hoje.plusDays(4), 3, "480.00", recepcao);
         reserva(q301, "Família Oliveira", hoje.plusDays(2), hoje.plusDays(5), 2, "450.00", recepcao);
         reserva(q203, "Marina Costa", hoje.plusDays(4), hoje.plusDays(6), 3, "230.00", recepcao);
-        Reserva carla = reserva(q201, "Carla Lima", hoje.plusDays(5), hoje.plusDays(8), 2, "190.00", recepcao);
-        carla.adicionarHospede(hospede("Carla Lima", adulto));
+        reserva(q201, "Carla Lima", hoje.plusDays(5), hoje.plusDays(8), 2, "190.00", recepcao);
 
         // Cancelada: continua consultável, mas não ocupa o quarto
         Reserva cancelada = reserva(q102, "John Smith", hoje.plusDays(4), hoje.plusDays(6), 1, "180.00", recepcao);
@@ -169,22 +159,5 @@ public class DadosIniciaisDev implements CommandLineRunner {
     private Reserva reserva(Quarto quarto, String nome, LocalDate entrada, LocalDate saida, int pessoas, String diaria,
             Funcionario criadaPor) {
         return reservas.save(new Reserva(quarto, nome, entrada, saida, pessoas, new BigDecimal(diaria), criadaPor));
-    }
-
-    /** Identifica os ocupantes e faz o check-in no dia da entrada, deixando a reserva em andamento. */
-    private Reserva hospedado(Reserva reserva, Hospede... ocupantes) {
-        for (Hospede ocupante : ocupantes) {
-            reserva.adicionarHospede(ocupante);
-        }
-        reserva.fazerCheckIn(momento(reserva.getDataEntradaPrevista(), 14), ZONA_HOTEL);
-        return reserva;
-    }
-
-    private Hospede hospede(String nome, LocalDate nascimento) {
-        return hospedes.save(new Hospede(nome, nascimento));
-    }
-
-    private static Instant momento(LocalDate data, int hora) {
-        return data.atTime(hora, 0).atZone(ZONA_HOTEL).toInstant();
     }
 }
