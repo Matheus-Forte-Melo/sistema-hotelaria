@@ -9,4 +9,6 @@ import br.com.hotelaria.hotelaria.model.Andar;
 public interface AndarRepository extends JpaRepository<Andar, Long> {
 
     List<Andar> findByBlocoIdOrderByNumero(Long blocoId);
+
+    boolean existsByBlocoIdAndNumero(Long blocoId, Integer numero);
 }
