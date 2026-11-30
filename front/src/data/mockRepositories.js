@@ -63,7 +63,26 @@ export function criarRepositoriosMock() {
 
   return {
     estrutura: {
-      async listar() { return structuredClone({ andares: dados.andares, quartos: dados.quartos }) },
+      async listar() {
+        const copia = structuredClone({ andares: dados.andares, quartos: dados.quartos })
+        copia.andares.sort((a, b) => Number(a.numero) - Number(b.numero))
+        return copia
+      },
+      async cadastrarAndar(numero) {
+        await latencia()
+        const numeroAndar = Number(numero)
+        if (!Number.isInteger(numeroAndar)) {
+          throw new Error('Informe um número de andar válido')
+        }
+        if (dados.andares.some(a => Number(a.numero) === numeroAndar)) {
+          throw new Error(`Já existe um andar com o número ${numeroAndar}`)
+        }
+        const proximoAndarId = dados.andares.reduce((maior, a) => Math.max(maior, Number(a.id) || 0), 0) + 1
+        const novo = { id: proximoAndarId, numero: numeroAndar }
+        dados.andares.push(novo)
+        dados.andares.sort((a, b) => Number(a.numero) - Number(b.numero))
+        return structuredClone(novo)
+      },
     },
     reservas: {
       async listar() { return structuredClone(dados.reservas) },

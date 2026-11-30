@@ -1,20 +1,40 @@
-// Estrutura do hotel (andares e quartos) pela API.
-// Enquanto não existe GET /api/andares (issue #1), os andares são derivados dos quartos de GET /api/quartos:
-// cada quarto traz andarId e andarNumero. Um andar sem quartos não aparece até a #1 entrar.
-// Quando ela entrar, buscar /api/andares em `listar` e apagar `andaresDosQuartos`.
+// Estrutura do hotel (andares e quartos) pela API (issues #1 e #6).
 import { criarQuartosHttp } from '../features/quartos/quartosHttp.js'
 
-export function andaresDosQuartos(quartos) {
-  const porId = new Map(quartos.map(quarto => [quarto.andarId, { id: quarto.andarId, numero: quarto.andar }]))
-  return [...porId.values()].sort((a, b) => a.numero - b.numero)
+const json = (method, corpo) => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(corpo),
+})
+
+function ordenarAndares(lista) {
+  return [...lista].sort((a, b) => Number(a.numero) - Number(b.numero))
 }
 
 export function criarEstruturaHttp(fetchApi = (...args) => globalThis.fetch(...args)) {
   const quartos = criarQuartosHttp(fetchApi)
+
+  async function pedir(url, opcoes) {
+    const resposta = await fetchApi(url, opcoes)
+    const corpo = await resposta.json().catch(() => null)
+    if (!resposta.ok) throw new Error(corpo?.mensagem ?? `Falha na API (${resposta.status})`)
+    return corpo
+  }
+
   return {
     async listar() {
-      const lista = await quartos.listar()
-      return { andares: andaresDosQuartos(lista), quartos: lista }
+      const [andaresApi, listaQuartos] = await Promise.all([
+        pedir('/api/andares'),
+        quartos.listar(),
+      ])
+      return {
+        andares: ordenarAndares(andaresApi.map(andar => ({ id: andar.id, numero: andar.numero }))),
+        quartos: listaQuartos,
+      }
+    },
+    async cadastrarAndar(numero) {
+      const criado = await pedir('/api/andares', json('POST', { numero: Number(numero) }))
+      return { id: criado.id, numero: criado.numero }
     },
   }
 }
