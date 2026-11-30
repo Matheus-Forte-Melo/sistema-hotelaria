@@ -7,7 +7,7 @@ import SecaoFormularioReserva from './features/reservas/formulario/SecaoFormular
 import HealthCheck from './HealthCheck'
 import BarraSuperior from './layout/BarraSuperior'
 import { hrefPara, lerRota } from './navegacao'
-import { useCadastrarAndar } from './features/andares/hooks'
+import { useCadastrarAndar } from './features/andares/hook'
 
 const TITULOS = { mapa: 'Mapa', reservas: 'Reservas', nova: 'Nova reserva', cadastros: 'Cadastros' }
 

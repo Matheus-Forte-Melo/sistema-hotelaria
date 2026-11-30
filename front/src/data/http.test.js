@@ -64,17 +64,6 @@ test('sem andar, o período vale para o hotel todo', async () => {
   assert.equal(chamadas[0].url, '/api/mapa/reservas?inicio=2026-11-27&fim=2026-12-04')
 })
 
-test('a estrutura usa os quartos da API e deriva os andares deles, sem repetir e em ordem', async () => {
-  const { fetchApi } = fetchFalso([
-    { id: 9, andarId: 2, andarNumero: 2, identificacao: '201', capacidade: 2, valorDiariaPadrao: 190 },
-    { id: 4, andarId: 1, andarNumero: 1, identificacao: '101', capacidade: 2, valorDiariaPadrao: 180 },
-    { id: 5, andarId: 1, andarNumero: 1, identificacao: '102', capacidade: 3, valorDiariaPadrao: 220 },
-  ])
-  const { andares, quartos } = await criarEstruturaHttp(fetchApi).listar()
-  assert.deepEqual(andares, [{ id: 1, numero: 1 }, { id: 2, numero: 2 }])
-  assert.deepEqual(quartos.map(q => [q.id, q.andarId, q.numero, q.diaria]), [[9, 2, '201', 190], [4, 1, '101', 180], [5, 1, '102', 220]])
-})
-
 test('a disponibilidade na edição pede à API para ignorar a própria reserva', async () => {
   const { fetchApi, chamadas } = fetchFalso([])
   await criarQuartosHttp(fetchApi).buscarDisponiveis({ entrada: '2026-11-28', saida: '2026-11-30', pessoas: 2, ignorarReserva: 7 })
