@@ -105,6 +105,20 @@ public class Quarto {
         this.desativadoEm = aPartirDe;
     }
 
+    /**
+     * Edição do cadastro. A unicidade da identificação e a capacidade mínima exigida pelas reservas ativas
+     * são verificadas no serviço. Não altera reservas existentes, que guardam a diária acordada (RF12).
+     */
+    public void alterarCadastro(Andar novoAndar, String novaIdentificacao, int novaCapacidade, BigDecimal novaDiaria) {
+        if (novaCapacidade <= 0) {
+            throw new RegraNegocioException("A capacidade deve ser pelo menos 1");
+        }
+        this.andar = novoAndar;
+        this.identificacao = novaIdentificacao;
+        this.capacidade = novaCapacidade;
+        this.valorDiariaPadrao = novaDiaria;
+    }
+
     /** Não altera reservas existentes, que guardam a diária acordada (RF12). */
     public void alterarValorDiariaPadrao(BigDecimal valor) {
         this.valorDiariaPadrao = valor;

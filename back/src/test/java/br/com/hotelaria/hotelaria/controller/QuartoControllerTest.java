@@ -2,8 +2,11 @@ package br.com.hotelaria.hotelaria.controller;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,6 +26,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jayway.jsonpath.JsonPath;
+
 import br.com.hotelaria.hotelaria.model.Andar;
 import br.com.hotelaria.hotelaria.model.Bloco;
 import br.com.hotelaria.hotelaria.model.Reserva;
@@ -31,7 +36,7 @@ import br.com.hotelaria.hotelaria.repository.BlocoRepository;
 import br.com.hotelaria.hotelaria.repository.QuartoRepository;
 import br.com.hotelaria.hotelaria.repository.ReservaRepository;
 
-/** Contrato HTTP do cadastro de quartos e da busca de disponibilidade (issue #2). */
+/** Contrato HTTP do CRUD de quartos e da busca de disponibilidade (issue #2 e entrega final). */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -179,5 +184,96 @@ class QuartoControllerTest {
         buscar("11/11/2026", "2026-11-13", "2")
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("Parâmetro entrada inválido. Datas devem usar o formato AAAA-MM-DD."));
+    }
+
+    private long idCriado(ResultActions criado) throws Exception {
+        Number id = JsonPath.read(criado.andReturn().getResponse().getContentAsString(), "$.id");
+        return id.longValue();
+    }
+
+    private ResultActions editar(long id, String identificacao, int capacidade, String diaria) throws Exception {
+        return mvc.perform(put("/api/quartos/" + id).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"andarId": %d, "identificacao": "%s", "capacidade": %d, "valorDiariaPadrao": %s}
+                """.formatted(andar.getId(), identificacao, capacidade, diaria)));
+    }
+
+    @Test
+    void consultaUmQuartoPeloId() throws Exception {
+        long id = idCriado(cadastrar("701", 2, "180.00"));
+
+        mvc.perform(get("/api/quartos/" + id))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(id))
+            .andExpect(jsonPath("$.identificacao").value("701"))
+            .andExpect(jsonPath("$.andarNumero").value(7));
+    }
+
+    @Test
+    void quartoInexistenteDevolve404NaConsultaEdicaoEExclusao() throws Exception {
+        mvc.perform(get("/api/quartos/999999"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.mensagem").value("Quarto 999999 não encontrado"));
+        editar(999_999L, "701", 2, "180.00").andExpect(status().isNotFound());
+        mvc.perform(delete("/api/quartos/999999").with(csrf())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void editaOQuartoEDevolveOsDadosNovos() throws Exception {
+        long id = idCriado(cadastrar("701", 2, "180.00"));
+
+        editar(id, "701B", 3, "210.50")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(id))
+            .andExpect(jsonPath("$.identificacao").value("701B"))
+            .andExpect(jsonPath("$.capacidade").value(3))
+            .andExpect(jsonPath("$.valorDiariaPadrao").value(210.5));
+    }
+
+    @Test
+    void edicaoValidaOsCamposComoOCadastro() throws Exception {
+        long id = idCriado(cadastrar("701", 2, "180.00"));
+
+        mvc.perform(put("/api/quartos/" + id).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"andarId\": %d, \"identificacao\": \"\", \"capacidade\": 0, \"valorDiariaPadrao\": 1.234}"
+                    .formatted(andar.getId())))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.campos.identificacao").value("Informe a identificação do quarto"))
+            .andExpect(jsonPath("$.campos.capacidade").value("A capacidade deve ser pelo menos 1"))
+            .andExpect(jsonPath("$.campos.valorDiariaPadrao").value("A diária deve ter no máximo 2 casas decimais"));
+    }
+
+    @Test
+    void capacidadeAbaixoDeUmaReservaAtivaDevolve422() throws Exception {
+        long id = idCriado(cadastrar("701", 4, "180.00"));
+        reservas.save(new Reserva(quartos.findById(id).orElseThrow(), "Ana",
+            LocalDate.of(2099, 3, 10), LocalDate.of(2099, 3, 12), 3, new BigDecimal("180.00")));
+
+        editar(id, "701", 2, "180.00")
+            .andExpect(status().isUnprocessableContent())
+            .andExpect(jsonPath("$.mensagem").value("O quarto tem reserva ativa para 3 pessoas. A capacidade deve ser pelo menos 3"));
+    }
+
+    @Test
+    void excluiQuartoSemReservasEDevolve204() throws Exception {
+        long id = idCriado(cadastrar("701", 2, "180.00"));
+
+        mvc.perform(delete("/api/quartos/" + id).with(csrf()))
+            .andExpect(status().isNoContent())
+            .andExpect(content().string(""));
+        mvc.perform(get("/api/quartos/" + id)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void quartoComReservasNaoEhExcluidoEDevolve422() throws Exception {
+        long id = idCriado(cadastrar("701", 2, "180.00"));
+        reservas.save(new Reserva(quartos.findById(id).orElseThrow(), "Ana",
+            LocalDate.of(2099, 3, 10), LocalDate.of(2099, 3, 12), 2, new BigDecimal("180.00")));
+
+        mvc.perform(delete("/api/quartos/" + id).with(csrf()))
+            .andExpect(status().isUnprocessableContent())
+            .andExpect(jsonPath("$.mensagem").value("O quarto 701 tem reservas registradas e não pode ser excluído"));
     }
 }
